@@ -46,7 +46,7 @@ class Grupo internal constructor(
 // todo lo leído del fichero, que se conserva para volver a escribirlo sin perder nada.
 class BaseDeDatos internal constructor(
     internal val cabecera: CabeceraKdbx,
-    internal val adjuntos: List<ByteArray>,
+    internal val adjuntos: MutableList<ByteArray>,
     internal val documento: Document,
     // Todos los valores protegidos del documento, descifrados, incluidos los del historial.
     internal val protegidos: IdentityHashMap<Element, ByteArray>,
@@ -255,7 +255,7 @@ internal fun abrirConCompuesta(datos: ByteArray, compuesta: ByteArray): BaseDeDa
         val contenido = descifrarKdbx(datos, cabecera, claves)
         try {
             val xml = leerXmlKdbx(contenido)
-            return BaseDeDatos(cabecera, contenido.adjuntos, xml.documento, xml.protegidos, compuesta)
+            return BaseDeDatos(cabecera, contenido.adjuntos.toMutableList(), xml.documento, xml.protegidos, compuesta)
         } finally {
             contenido.claveInterna.fill(0)
             contenido.xml.fill(0)
