@@ -25,7 +25,7 @@ internal fun leerFecha(texto: String?): Instant? {
 private fun ahora(): String =
     Base64.getEncoder().encodeToString(enteroLe(Instant.now().epochSecond + SEGUNDOS_DEL_ANO_1_A_1970))
 
-private fun Element.anadir(nombre: String, texto: String? = null): Element {
+internal fun Element.anadir(nombre: String, texto: String? = null): Element {
     val nuevo = ownerDocument.createElement(nombre)
     if (texto != null) nuevo.textContent = texto
     appendChild(nuevo)
@@ -33,7 +33,7 @@ private fun Element.anadir(nombre: String, texto: String? = null): Element {
 }
 
 // Las entradas van antes que los subgrupos, como las escribe KeePass.
-private fun Element.insertarEntrada(entrada: Element) {
+internal fun Element.insertarEntrada(entrada: Element) {
     insertBefore(entrada, hijo("Group"))
 }
 
@@ -187,7 +187,7 @@ private fun Element.buscarGrupo(uuid: String): Element? {
     return null
 }
 
-private fun Element.estaDentroDe(otro: Element): Boolean {
+internal fun Element.estaDentroDe(otro: Element): Boolean {
     var actual = parentNode
     while (actual != null) {
         if (actual === otro) return true
