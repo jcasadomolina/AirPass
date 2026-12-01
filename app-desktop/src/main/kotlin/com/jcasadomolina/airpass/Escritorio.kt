@@ -25,6 +25,8 @@ import com.jcasadomolina.airpass.core.FicheroManipuladoException
 import com.jcasadomolina.airpass.core.Grupo
 import com.jcasadomolina.airpass.core.abrirKdbx
 import com.jcasadomolina.airpass.core.crearKdbx
+import com.jcasadomolina.airpass.core.exportarCsv
+import com.jcasadomolina.airpass.core.importarCsv
 import com.jcasadomolina.airpass.core.fusionarSiCambio
 import com.jcasadomolina.airpass.core.huellaDe
 import com.jcasadomolina.airpass.core.anadirEntrada
@@ -36,6 +38,7 @@ import java.awt.FileDialog
 import java.awt.Frame
 import java.io.File
 import java.io.IOException
+import java.nio.file.Files
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
@@ -129,19 +132,19 @@ fun Escritorio(pideSalir: Boolean, alSalir: () -> Unit, alCancelarSalida: () -> 
     }
 }
 
-private fun elegirFichero(): File? {
-    val dialogo = FileDialog(null as Frame?, "Elegir base de datos", FileDialog.LOAD)
-    dialogo.file = "*.kdbx"
+private fun elegirFichero(titulo: String = "Elegir base de datos", filtro: String = "*.kdbx"): File? {
+    val dialogo = FileDialog(null as Frame?, titulo, FileDialog.LOAD)
+    dialogo.file = filtro
     dialogo.isVisible = true
     return dialogo.file?.let { File(dialogo.directory, it) }
 }
 
-private fun elegirDestino(titulo: String, nombre: String): File? {
+private fun elegirDestino(titulo: String, nombre: String, extension: String = ".kdbx"): File? {
     val dialogo = FileDialog(null as Frame?, titulo, FileDialog.SAVE)
     dialogo.file = nombre
     dialogo.isVisible = true
     val nombre = dialogo.file ?: return null
-    return File(dialogo.directory, if (nombre.endsWith(".kdbx", ignoreCase = true)) nombre else "$nombre.kdbx")
+    return File(dialogo.directory, if (nombre.endsWith(extension, ignoreCase = true)) nombre else "$nombre$extension")
 }
 
 @Composable
@@ -292,6 +295,40 @@ private fun PantallaEntradas(
         }
     }
 
+    // El CSV va en claro: solo existe en memoria el tiempo justo y el aviso recuerda borrarlo.
+    fun exportarCsv() {
+        val destino = elegirDestino("Exportar a CSV", "${base.raiz.nombre}.csv", ".csv") ?: return
+        opciones = false
+        val datos = base.exportarCsv()
+        try {
+            Files.write(destino.toPath(), datos)
+            aviso = "CSV guardado en ${destino.absolutePath}. Va sin cifrar: bórralo cuando termines."
+        } catch (e: IOException) {
+            error = "No se ha podido exportar el CSV. ${e.message.orEmpty()}"
+        } finally {
+            datos.fill(0)
+        }
+    }
+
+    fun importarCsv() {
+        val origen = elegirFichero("Importar un CSV", "*.csv") ?: return
+        try {
+            val datos = origen.readBytes()
+            val resultado = try {
+                base.importarCsv(datos)
+            } finally {
+                datos.fill(0)
+            }
+            opciones = false
+            cambiado()
+            aviso = resumenCsv(resultado, origen.name)
+        } catch (e: IOException) {
+            error = "No se puede leer ${origen.name}."
+        } catch (e: IllegalArgumentException) {
+            error = "No se puede importar ${origen.name}. ${e.message.orEmpty()}"
+        }
+    }
+
     fun importar() {
         val origen = elegirFichero() ?: return
         try {
@@ -405,6 +442,8 @@ private fun PantallaEntradas(
                 alVolver = { opciones = false },
                 alExportar = { exportar() },
                 alImportar = { importar() },
+                alExportarCsv = { exportarCsv() },
+                alImportarCsv = { importarCsv() },
             )
         }
     }

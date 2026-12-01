@@ -8,6 +8,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.text.font.FontWeight
 import com.jcasadomolina.airpass.core.ClaveIncorrectaException
 import com.jcasadomolina.airpass.core.FicheroManipuladoException
+import com.jcasadomolina.airpass.core.ResultadoCsv
 import com.jcasadomolina.airpass.core.ResultadoFusion
 import com.jcasadomolina.airpass.core.abrirKdbx
 import com.jcasadomolina.airpass.core.fusionar
@@ -62,8 +63,9 @@ fun NotaOpcion(texto: String) {
  * Pantalla de opciones de la base abierta. El desbloqueo rápido se activa con un interruptor que pide la contraseña
  * maestra y cuántos caracteres usar: AirPass la comprueba y prepara el código, porque la contraseña no se guarda.
  * `alCambiarRapido` recibe el desbloqueo nuevo o null para que la plataforma lo use y recuerde la preferencia.
- * `extras` añade opciones propias de la plataforma, como la huella en Android. `alExportar` y `alImportar` piden a la
- * plataforma el fichero de destino o de origen.
+ * `extras` añade opciones propias de la plataforma, como la huella en Android. `alExportar`, `alImportar`,
+ * `alExportarCsv` y `alImportarCsv` piden a la plataforma el fichero de destino o de origen. Antes de exportar a CSV
+ * se avisa de que el fichero irá sin cifrar.
  */
 @Composable
 fun PantallaOpciones(
@@ -73,9 +75,12 @@ fun PantallaOpciones(
     alVolver: () -> Unit,
     alExportar: () -> Unit,
     alImportar: () -> Unit,
+    alExportarCsv: () -> Unit,
+    alImportarCsv: () -> Unit,
     extras: @Composable ColumnScope.() -> Unit = {},
 ) {
     var activando by remember { mutableStateOf(false) }
+    var avisoCsv by remember { mutableStateOf(false) }
 
     AtrasDelSistema(activo = true, alVolver = alVolver)
 
@@ -116,10 +121,32 @@ fun PantallaOpciones(
                     Column(Modifier.padding(6.dp)) {
                         FilaAccion("Exportar una copia", "Guarda esta base, cifrada con la misma contraseña, en otro fichero.", alExportar)
                         FilaAccion("Importar otra base", "Añade a esta base las entradas y grupos de otro fichero .kdbx.", alImportar)
+                        FilaAccion("Importar un CSV", "De KeePassXC, KeePass, Bitwarden, Chrome, Edge o Firefox.", alImportarCsv)
+                        FilaAccion("Exportar a CSV", "Para llevar las contraseñas a otro programa. Va sin cifrar.") { avisoCsv = true }
                     }
                 }
             }
         }
+    }
+
+    if (avisoCsv) {
+        AlertDialog(
+            onDismissRequest = { avisoCsv = false },
+            title = { Text("Exportar sin cifrar") },
+            text = {
+                Text(
+                    "El CSV no está cifrado: cualquiera que lo lea verá todas tus contraseñas. Guárdalo solo el tiempo " +
+                        "necesario, no lo subas a la nube ni lo abras con una hoja de cálculo, y bórralo cuando termines.",
+                )
+            },
+            confirmButton = {
+                TextButton(onClick = {
+                    avisoCsv = false
+                    alExportarCsv()
+                }) { Text("Exportar") }
+            },
+            dismissButton = { TextButton(onClick = { avisoCsv = false }) { Text("Cancelar") } },
+        )
     }
 
     if (activando) {
@@ -132,6 +159,13 @@ fun PantallaOpciones(
             alCancelar = { activando = false },
         )
     }
+}
+
+/** Frase con lo que trajo un CSV, y el recordatorio de borrarlo porque va en claro. */
+fun resumenCsv(resultado: ResultadoCsv, nombre: String): String {
+    val importadas = if (resultado.importadas == 1) "1 entrada" else "${resultado.importadas} entradas"
+    val repetidas = if (resultado.repetidas > 0) " (${resultado.repetidas} ya estaban)" else ""
+    return "Importadas $importadas de $nombre$repetidas. Borra el CSV: tiene las contraseñas en claro."
 }
 
 /** Fila pulsable de una tarjeta de opciones: título, explicación corta debajo y flecha. */
