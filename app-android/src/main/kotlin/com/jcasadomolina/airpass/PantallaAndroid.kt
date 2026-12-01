@@ -40,6 +40,8 @@ import com.jcasadomolina.airpass.core.Grupo
 import com.jcasadomolina.airpass.core.abrirKdbx
 import com.jcasadomolina.airpass.core.abrirKdbxConClave
 import com.jcasadomolina.airpass.core.crearKdbx
+import com.jcasadomolina.airpass.core.exportarCsv
+import com.jcasadomolina.airpass.core.importarCsv
 import com.jcasadomolina.airpass.core.fusionarSiCambio
 import com.jcasadomolina.airpass.core.huellaDe
 import com.jcasadomolina.airpass.core.anadirEntrada
@@ -377,6 +379,55 @@ private fun PantallaEntradas(
 
     fun importar() = elegirImportar.launch(arrayOf("*/*"))
 
+    // El CSV va en claro: solo existe en memoria el tiempo justo y el aviso recuerda borrarlo.
+    val elegirExportarCsv = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("text/csv")) { destino ->
+        if (destino != null) {
+            opciones = false
+            val datos = base.exportarCsv()
+            ambito.launch {
+                try {
+                    withContext(Dispatchers.IO) {
+                        contexto.contentResolver.openOutputStream(destino, "wt")?.use { it.write(datos) }
+                            ?: throw IOException("No se puede escribir el fichero")
+                    }
+                    aviso = "CSV guardado en ${nombreDe(contexto, destino) ?: "el fichero elegido"}. Va sin cifrar: bórralo cuando termines."
+                } catch (e: IOException) {
+                    error = "No se ha podido exportar el CSV. ${e.message.orEmpty()}"
+                } finally {
+                    datos.fill(0)
+                }
+            }
+        }
+    }
+    val elegirImportarCsv = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { origen ->
+        if (origen != null) {
+            val nombreCsv = nombreDe(contexto, origen) ?: "el CSV"
+            ambito.launch {
+                try {
+                    val datos = withContext(Dispatchers.IO) {
+                        contexto.contentResolver.openInputStream(origen)?.use { it.readBytes() } ?: throw IOException("No se puede leer el fichero")
+                    }
+                    val resultado = try {
+                        base.importarCsv(datos)
+                    } finally {
+                        datos.fill(0)
+                    }
+                    opciones = false
+                    cambiado()
+                    aviso = resumenCsv(resultado, nombreCsv)
+                } catch (e: IOException) {
+                    error = "No se puede leer $nombreCsv."
+                } catch (e: IllegalArgumentException) {
+                    error = "No se puede importar $nombreCsv. ${e.message.orEmpty()}"
+                }
+            }
+        }
+    }
+
+    fun exportarCsv() = elegirExportarCsv.launch("${base.raiz.nombre}.csv")
+
+    fun importarCsv() = elegirImportarCsv.launch(arrayOf("text/*", "application/csv", "application/vnd.ms-excel", "application/octet-stream"))
+
     // Guardar y sincronizar son lo mismo: antes de escribir se lee el fichero y, si otro dispositivo lo cambió
     // (por ejemplo, Drive bajó una versión nueva), se fusionan sus cambios. Sincronizar solo escribe si hay algo nuevo.
     fun guardar(soloSiHayCambios: Boolean = false) {
@@ -493,6 +544,8 @@ private fun PantallaEntradas(
                 alVolver = { opciones = false },
                 alExportar = { exportar() },
                 alImportar = { importar() },
+                alExportarCsv = { exportarCsv() },
+                alImportarCsv = { importarCsv() },
                 extras = {
                     if (biometria) {
                         TarjetaDesplegable(
