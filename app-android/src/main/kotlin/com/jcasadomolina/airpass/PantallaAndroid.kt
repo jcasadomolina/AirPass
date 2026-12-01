@@ -39,6 +39,8 @@ import com.jcasadomolina.airpass.core.FicheroManipuladoException
 import com.jcasadomolina.airpass.core.Grupo
 import com.jcasadomolina.airpass.core.abrirKdbx
 import com.jcasadomolina.airpass.core.abrirKdbxConClave
+import com.jcasadomolina.airpass.core.fusionarSiCambio
+import com.jcasadomolina.airpass.core.huellaDe
 import com.jcasadomolina.airpass.core.anadirEntrada
 import com.jcasadomolina.airpass.core.borrarEntrada
 import com.jcasadomolina.airpass.core.guardarVerificado
@@ -53,7 +55,14 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
 // En Android no hay rutas: el fichero se identifica por una Uri que da el selector del sistema.
-private class SesionAndroid(val base: BaseDeDatos, val uri: Uri, val nombre: String, var rapido: DesbloqueoRapido?)
+// `huella` es la del fichero tal como se leyó o escribió por última vez: si cambia, otro dispositivo lo tocó.
+private class SesionAndroid(
+    val base: BaseDeDatos,
+    val uri: Uri,
+    val nombre: String,
+    var rapido: DesbloqueoRapido?,
+    var huella: ByteArray,
+)
 
 @Composable
 fun PantallaAndroid() {
@@ -218,7 +227,7 @@ private fun PantallaAbrir(motivo: String?, alAbrir: (SesionAndroid) -> Unit) {
                 val datos = leerDatos(elegido)
                 val base = withContext(Dispatchers.IO) { abrirKdbx(datos, caracteres) }
                 val codigo = caracteresRapido(contexto)?.let { DesbloqueoRapido.desde(caracteres, it) }
-                entrar(SesionAndroid(base, elegido, nombre ?: "Base de datos", codigo))
+                entrar(SesionAndroid(base, elegido, nombre ?: "Base de datos", codigo, huellaDe(datos)))
             } finally {
                 caracteres.fill('\u0000')
             }
@@ -233,7 +242,7 @@ private fun PantallaAbrir(motivo: String?, alAbrir: (SesionAndroid) -> Unit) {
             val compuesta = leerHuella(contexto) ?: return@lanzar
             try {
                 val base = withContext(Dispatchers.IO) { abrirKdbxConClave(datos, compuesta) }
-                entrar(SesionAndroid(base, elegido, nombre ?: "Base de datos", null))
+                entrar(SesionAndroid(base, elegido, nombre ?: "Base de datos", null, huellaDe(datos)))
             } catch (e: ClaveIncorrectaException) {
                 olvidarHuella(contexto)
                 huella = false
@@ -300,19 +309,32 @@ private fun PantallaEntradas(
         alCambiar()
     }
 
-    fun guardar() {
+    // Guardar y sincronizar son lo mismo: antes de escribir se lee el fichero y, si otro dispositivo lo cambió
+    // (por ejemplo, Drive bajó una versión nueva), se fusionan sus cambios. Sincronizar solo escribe si hay algo nuevo.
+    fun guardar(soloSiHayCambios: Boolean = false) {
         if (guardando) return
         estadoGuardar = EstadoAccion.Trabajando
         error = null
         ambito.launch {
             try {
-                // Derivar la clave y verificar tarda: fuera del hilo de la interfaz.
-                withContext(Dispatchers.IO) {
-                    escribirEnUri(contexto.contentResolver, sesion.uri, guardarVerificado(base))
+                // Leer, fusionar y derivar la clave tarda: fuera del hilo de la interfaz.
+                val (resultado, escrito) = withContext(Dispatchers.IO) {
+                    val actual = contexto.contentResolver.openInputStream(sesion.uri)?.use { it.readBytes() } ?: throw IOException("No se puede leer el fichero")
+                    val resultado = base.fusionarSiCambio(actual, sesion.huella)
+                    val escribir = !soloSiHayCambios || sinGuardar || resultado?.sinCambios == false
+                    sesion.huella = huellaDe(if (escribir) guardarVerificado(base).also { escribirEnUri(contexto.contentResolver, sesion.uri, it) } else actual)
+                    resultado to escribir
                 }
-                alGuardar()
-                aviso = "Cambios guardados."
+                if (resultado?.sinCambios == false) version++
+                if (escrito) alGuardar()
+                val traido = resumenSincronizacion(resultado)
+                aviso = if (escrito) "Cambios guardados. " + traido else traido
                 estadoGuardar = EstadoAccion.Hecho
+            } catch (e: ClaveIncorrectaException) {
+                error = "El fichero se ha cambiado con otra contraseña desde otro dispositivo. No se ha guardado, para no " +
+                    "perder esos cambios: bloquea y ábrelo con la contraseña nueva."
+                estadoGuardar = EstadoAccion.Reposo
+                return@launch
             } catch (e: Exception) {
                 error = "No se han podido guardar los cambios. ${e.message.orEmpty()}"
                 estadoGuardar = EstadoAccion.Reposo
@@ -334,6 +356,7 @@ private fun PantallaEntradas(
                 // Mientras se guarda no se edita: el documento se está leyendo en otro hilo.
                 puedeGuardar = sinGuardar && !guardando,
                 alGuardar = { guardar() },
+                alSincronizar = { guardar(soloSiHayCambios = true) },
                 alOpciones = { opciones = true },
                 alBloquear = alBloquear,
             )

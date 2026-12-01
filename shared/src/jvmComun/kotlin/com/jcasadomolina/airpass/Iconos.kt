@@ -80,6 +80,18 @@ object Iconos {
         lineTo(18.5f, 9f)
         lineTo(14f, 8.5f)
     }
+    val Sincronizar = icono("Sincronizar") {
+        moveTo(5f, 10f)
+        arcTo(7.2f, 7.2f, 0f, false, true, 18.5f, 8.5f)
+        moveTo(19f, 4.5f)
+        lineTo(18.5f, 8.5f)
+        lineTo(14.5f, 8f)
+        moveTo(19f, 14f)
+        arcTo(7.2f, 7.2f, 0f, false, true, 5.5f, 15.5f)
+        moveTo(5f, 19.5f)
+        lineTo(5.5f, 15.5f)
+        lineTo(9.5f, 16f)
+    }
     val Ajustes = icono("Ajustes") {
         moveTo(4f, 7f)
         lineTo(6.6f, 7f)
