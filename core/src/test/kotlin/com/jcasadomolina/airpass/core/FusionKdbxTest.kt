@@ -2,6 +2,7 @@ package com.jcasadomolina.airpass.core
 
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFailsWith
 import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
@@ -32,6 +33,26 @@ class FusionKdbxTest {
     // Las fechas tienen resolución de segundos: para decidir quién gana, se fijan a mano.
     private fun fechar(entrada: Entrada, campo: String, iso: String) {
         entrada.elemento.hijo("Times")!!.hijo(campo)!!.textContent = iso
+    }
+
+    @Test
+    fun alGuardarFusionaSoloSiElFicheroCambio() {
+        val datos = javaClass.getResource("/$keepass")!!.readBytes()
+        val ordenador = abrirKdbx(datos, contrasena)
+        val huella = huellaDe(datos)
+        assertNull(ordenador.fusionarSiCambio(datos, huella))
+
+        val movil = abrirKdbx(datos, contrasena)
+        movil.anadirEntrada(movil.raiz, DatosEntrada("Del móvil", "ana"), "movil".toCharArray())
+        val escritoPorElMovil = guardarKdbx(movil)
+        ordenador.anadirEntrada(ordenador.raiz, DatosEntrada("Del ordenador", "ana"), "pc".toCharArray())
+
+        assertEquals(1, ordenador.fusionarSiCambio(escritoPorElMovil, huella)!!.nuevas)
+        assertNotNull(buscar(ordenador, "Del móvil"))
+        assertNotNull(buscar(ordenador, "Del ordenador"))
+
+        val conOtraContrasena = guardarKdbx(abrirKdbx(datos, contrasena), "otra-clave".toCharArray())
+        assertFailsWith<ClaveIncorrectaException> { ordenador.fusionarSiCambio(conOtraContrasena, huella) }
     }
 
     @Test

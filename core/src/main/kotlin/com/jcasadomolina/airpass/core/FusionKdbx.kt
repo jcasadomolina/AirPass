@@ -1,5 +1,7 @@
 package com.jcasadomolina.airpass.core
 
+import com.jcasadomolina.airpass.crypto.sha256
+import java.security.MessageDigest
 import java.time.Instant
 import org.w3c.dom.Element
 
@@ -8,6 +10,25 @@ class ResultadoFusion(val nuevas: Int, val actualizadas: Int, val borradas: Int,
 }
 
 private val NUNCA: Instant = Instant.EPOCH
+
+/** Huella SHA-256 del contenido de un fichero, para saber después si alguien lo ha cambiado. */
+fun huellaDe(datos: ByteArray): ByteArray = sha256(datos)
+
+/**
+ * Antes de guardar: si el contenido actual del fichero ya no es el que se leyó, porque otro dispositivo lo cambió,
+ * lo abre con la clave de esta base y fusiona aquí sus cambios. Devuelve el resumen, o null si no había cambiado.
+ * Si el fichero ya no se abre con esta clave, porque se le cambió la contraseña, lanza ClaveIncorrectaException:
+ * en ese caso no hay que guardar encima, o se perderían sus cambios.
+ */
+fun BaseDeDatos.fusionarSiCambio(actual: ByteArray, huellaLeida: ByteArray): ResultadoFusion? {
+    if (MessageDigest.isEqual(huellaDe(actual), huellaLeida)) return null
+    val otra = abrirKdbxConClave(actual, copiaClaveCompuesta())
+    try {
+        return fusionar(otra)
+    } finally {
+        otra.borrarSecretos()
+    }
+}
 
 /** UUID de un grupo o entrada, tal como viene en el fichero. */
 private fun Element.uuid(): String? = hijo("UUID")?.textContent

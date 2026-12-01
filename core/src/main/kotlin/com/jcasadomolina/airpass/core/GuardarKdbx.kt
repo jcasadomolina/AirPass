@@ -118,7 +118,8 @@ fun guardarVerificado(base: BaseDeDatos): ByteArray {
 // 1. Comprueba que lo que se va a escribir se puede volver a abrir.
 // 2. Lo escribe en un fichero temporal de la misma carpeta y fuerza su volcado a disco.
 // 3. Sustituye el original en una sola operación: o queda el antiguo, o queda el nuevo.
-fun guardarEnFichero(base: BaseDeDatos, destino: Path) {
+// Devuelve lo escrito, para calcular su huella y saber después si otro lo cambió.
+fun guardarEnFichero(base: BaseDeDatos, destino: Path): ByteArray {
     val datos = guardarVerificado(base)
 
     val carpeta = destino.toAbsolutePath().parent
@@ -133,4 +134,5 @@ fun guardarEnFichero(base: BaseDeDatos, destino: Path) {
     } finally {
         Files.deleteIfExists(temporal)
     }
+    return datos
 }

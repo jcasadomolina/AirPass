@@ -36,6 +36,7 @@ import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import com.jcasadomolina.airpass.core.ResultadoFusion
 
 val ANCHO_MAXIMO = 440.dp
 
@@ -133,9 +134,21 @@ fun PantallaApertura(
     }
 }
 
+/** Frase con lo que trajo una sincronización de otro dispositivo, o que no había nada nuevo. */
+fun resumenSincronizacion(resultado: ResultadoFusion?): String {
+    if (resultado == null || resultado.sinCambios) return "No había cambios de otros dispositivos."
+    val partes = listOfNotNull(
+        resultado.nuevas.takeIf { it > 0 }?.let { if (it == 1) "1 entrada nueva" else "$it entradas nuevas" },
+        resultado.actualizadas.takeIf { it > 0 }?.let { if (it == 1) "1 actualizada" else "$it actualizadas" },
+        resultado.borradas.takeIf { it > 0 }?.let { if (it == 1) "1 borrada" else "$it borradas" },
+        resultado.gruposNuevos.takeIf { it > 0 }?.let { if (it == 1) "1 grupo nuevo" else "$it grupos nuevos" },
+    )
+    return "De otro dispositivo: ${partes.joinToString(", ")}."
+}
+
 /**
  * Cabecera de la base abierta: nombre, número de entradas y estado, el botón «Guardar», que se transforma mientras
- * guarda y al terminar, las opciones y el candado para bloquear. Debajo, el último aviso o error.
+ * guarda y al terminar, sincronizar, las opciones y el candado para bloquear. Debajo, el último aviso o error.
  */
 @Composable
 fun CabeceraBase(
@@ -146,6 +159,7 @@ fun CabeceraBase(
     estadoGuardar: EstadoAccion,
     puedeGuardar: Boolean,
     alGuardar: () -> Unit,
+    alSincronizar: () -> Unit,
     alOpciones: () -> Unit,
     alBloquear: () -> Unit,
 ) {
@@ -156,6 +170,9 @@ fun CabeceraBase(
                 Text(subtitulo, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
             BotonAccion("Guardar", estadoGuardar, alGuardar, habilitado = puedeGuardar, textoTrabajando = "Guardando…")
+            IconButton(onClick = alSincronizar, enabled = estadoGuardar != EstadoAccion.Trabajando) {
+                Icon(Iconos.Sincronizar, contentDescription = "Sincronizar")
+            }
             IconButton(onClick = alOpciones, enabled = estadoGuardar != EstadoAccion.Trabajando) {
                 Icon(Iconos.Ajustes, contentDescription = "Opciones")
             }

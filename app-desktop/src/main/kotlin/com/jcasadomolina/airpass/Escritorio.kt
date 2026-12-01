@@ -24,6 +24,8 @@ import com.jcasadomolina.airpass.core.Entrada
 import com.jcasadomolina.airpass.core.FicheroManipuladoException
 import com.jcasadomolina.airpass.core.Grupo
 import com.jcasadomolina.airpass.core.abrirKdbx
+import com.jcasadomolina.airpass.core.fusionarSiCambio
+import com.jcasadomolina.airpass.core.huellaDe
 import com.jcasadomolina.airpass.core.anadirEntrada
 import com.jcasadomolina.airpass.core.borrarEntrada
 import com.jcasadomolina.airpass.core.guardarEnFichero
@@ -39,7 +41,8 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
-private class Sesion(val base: BaseDeDatos, val fichero: File, var rapido: DesbloqueoRapido?)
+// `huella` es la del fichero tal como se leyó o escribió por última vez: si cambia, otro dispositivo lo tocó.
+private class Sesion(val base: BaseDeDatos, val fichero: File, var rapido: DesbloqueoRapido?, var huella: ByteArray)
 
 // `pideSalir` llega a true cuando el usuario cierra la ventana. La aplicación no sale
 // hasta que se llama a `alSalir`, para poder avisar si hay cambios sin guardar.
@@ -84,9 +87,9 @@ fun Escritorio(pideSalir: Boolean, alSalir: () -> Unit, alCancelarSalida: () -> 
 
             val abierta = sesion
             if (abierta == null) {
-                PantallaAbrir(motivo = motivo, alAbrir = { base, fichero, rapido ->
+                PantallaAbrir(motivo = motivo, alAbrir = { base, fichero, rapido, huella ->
                     motivo = null
-                    sesion = Sesion(base, fichero, rapido)
+                    sesion = Sesion(base, fichero, rapido, huella)
                 })
             } else if (bloqueada) {
                 PantallaDesbloqueoRapido(
@@ -133,7 +136,7 @@ private fun elegirFichero(): File? {
 }
 
 @Composable
-private fun PantallaAbrir(motivo: String?, alAbrir: (BaseDeDatos, File, DesbloqueoRapido?) -> Unit) {
+private fun PantallaAbrir(motivo: String?, alAbrir: (BaseDeDatos, File, DesbloqueoRapido?, ByteArray) -> Unit) {
     var fichero by remember { mutableStateOf(UltimaBase.leer()) }
     var error by remember { mutableStateOf(motivo) }
     var estado by remember { mutableStateOf(EstadoAccion.Reposo) }
@@ -146,12 +149,13 @@ private fun PantallaAbrir(motivo: String?, alAbrir: (BaseDeDatos, File, Desbloqu
         ambito.launch {
             try {
                 // La derivación de la clave tarda a propósito: fuera del hilo de la interfaz.
-                val base = withContext(Dispatchers.IO) { abrirKdbx(elegido.readBytes(), caracteres) }
+                val datos = withContext(Dispatchers.IO) { elegido.readBytes() }
+                val base = withContext(Dispatchers.IO) { abrirKdbx(datos, caracteres) }
                 val codigo = UltimaBase.caracteresRapido()?.let { DesbloqueoRapido.desde(caracteres, it) }
                 UltimaBase.recordar(elegido)
                 estado = EstadoAccion.Hecho
                 delay(650)
-                alAbrir(base, elegido, codigo)
+                alAbrir(base, elegido, codigo, huellaDe(datos))
             } catch (e: ClaveIncorrectaException) {
                 error = "La contraseña no es correcta o el fichero ha sido manipulado."
             } catch (e: FicheroManipuladoException) {
@@ -226,17 +230,32 @@ private fun PantallaEntradas(
         }
     }
 
-    fun guardar() {
+    // Guardar y sincronizar son lo mismo: antes de escribir se lee el fichero y, si otro dispositivo lo cambió
+    // (por ejemplo, Drive bajó una versión nueva), se fusionan sus cambios. Sincronizar solo escribe si hay algo nuevo.
+    fun guardar(soloSiHayCambios: Boolean = false) {
         if (guardando) return
         estadoGuardar = EstadoAccion.Trabajando
         error = null
         ambito.launch {
             try {
-                // Guardar vuelve a derivar la clave, y eso tarda: fuera del hilo de la interfaz.
-                withContext(Dispatchers.IO) { guardarEnFichero(base, sesion.fichero.toPath()) }
-                alGuardar()
-                aviso = "Cambios guardados en ${sesion.fichero.name}."
+                // Leer, fusionar y derivar la clave tarda: fuera del hilo de la interfaz.
+                val (resultado, escrito) = withContext(Dispatchers.IO) {
+                    val actual = sesion.fichero.readBytes()
+                    val resultado = base.fusionarSiCambio(actual, sesion.huella)
+                    val escribir = !soloSiHayCambios || sinGuardar || resultado?.sinCambios == false
+                    sesion.huella = huellaDe(if (escribir) guardarEnFichero(base, sesion.fichero.toPath()) else actual)
+                    resultado to escribir
+                }
+                if (resultado?.sinCambios == false) version++
+                if (escrito) alGuardar()
+                val traido = resumenSincronizacion(resultado)
+                aviso = if (escrito) "Cambios guardados en ${sesion.fichero.name}. " + traido else traido
                 estadoGuardar = EstadoAccion.Hecho
+            } catch (e: ClaveIncorrectaException) {
+                error = "El fichero se ha cambiado con otra contraseña desde otro dispositivo. No se ha guardado, para no " +
+                    "perder esos cambios: bloquea y ábrelo con la contraseña nueva."
+                estadoGuardar = EstadoAccion.Reposo
+                return@launch
             } catch (e: Exception) {
                 error = "No se han podido guardar los cambios. El fichero no se ha modificado. ${e.message.orEmpty()}"
                 estadoGuardar = EstadoAccion.Reposo
@@ -258,6 +277,7 @@ private fun PantallaEntradas(
                 // Mientras se guarda no se edita: el documento se está leyendo en otro hilo.
                 puedeGuardar = sinGuardar && !guardando,
                 alGuardar = { guardar() },
+                alSincronizar = { guardar(soloSiHayCambios = true) },
                 alOpciones = { opciones = true },
                 alBloquear = alBloquear,
             )
