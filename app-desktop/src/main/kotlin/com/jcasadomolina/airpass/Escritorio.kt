@@ -136,9 +136,9 @@ private fun elegirFichero(): File? {
     return dialogo.file?.let { File(dialogo.directory, it) }
 }
 
-private fun elegirDestino(): File? {
-    val dialogo = FileDialog(null as Frame?, "Crear base de datos", FileDialog.SAVE)
-    dialogo.file = "AirPass.kdbx"
+private fun elegirDestino(titulo: String, nombre: String): File? {
+    val dialogo = FileDialog(null as Frame?, titulo, FileDialog.SAVE)
+    dialogo.file = nombre
     dialogo.isVisible = true
     val nombre = dialogo.file ?: return null
     return File(dialogo.directory, if (nombre.endsWith(".kdbx", ignoreCase = true)) nombre else "$nombre.kdbx")
@@ -212,7 +212,7 @@ private fun PantallaAbrir(motivo: String?, alAbrir: (BaseDeDatos, File, Desbloqu
         error = error,
         alElegir = { elegirFichero()?.let { fichero = it; error = null } },
         alAbrir = ::abrir,
-        alCrear = { elegirDestino()?.let { nuevaEn = it } },
+        alCrear = { elegirDestino("Crear base de datos", "AirPass.kdbx")?.let { nuevaEn = it } },
     )
 
     nuevaEn?.let { destino ->
@@ -245,6 +245,7 @@ private fun PantallaEntradas(
     var paraBorrar by remember { mutableStateOf<Entrada?>(null) }
     var detalle by remember { mutableStateOf<Entrada?>(null) }
     var opciones by remember { mutableStateOf(false) }
+    var importando by remember { mutableStateOf<Pair<String, ByteArray>?>(null) }
     var rapido by remember { mutableStateOf(sesion.rapido) }
     // La última edición mostrada, para que la pantalla siga pintándose mientras se desliza al cerrarse.
     val mostrada = remember { mutableStateOf<Edicion?>(null) }.apply { if (edicion != null) value = edicion }.value
@@ -266,6 +267,37 @@ private fun PantallaEntradas(
             delay(SEGUNDOS_HASTA_BORRAR * 1000L)
             Portapapeles.borrar()
             aviso = null
+        }
+    }
+
+    // La copia es la misma base cifrada con la misma contraseña, con su propia semilla y sal: no comparte claves.
+    fun exportar() {
+        if (guardando) return
+        val destino = elegirDestino("Exportar una copia", "${base.raiz.nombre} (copia).kdbx") ?: return
+        opciones = false
+        error = null
+        aviso = "Exportando la copia…"
+        estadoGuardar = EstadoAccion.Trabajando
+        ambito.launch {
+            try {
+                // Exportar vuelve a derivar la clave, y eso tarda: fuera del hilo de la interfaz.
+                withContext(Dispatchers.IO) { guardarEnFichero(base, destino.toPath()) }
+                aviso = "Copia guardada en ${destino.absolutePath}."
+            } catch (e: Exception) {
+                aviso = null
+                error = "No se ha podido exportar la copia. ${e.message.orEmpty()}"
+            } finally {
+                estadoGuardar = EstadoAccion.Reposo
+            }
+        }
+    }
+
+    fun importar() {
+        val origen = elegirFichero() ?: return
+        try {
+            importando = origen.name to origen.readBytes()
+        } catch (e: IOException) {
+            error = "No se puede leer ${origen.name}."
         }
     }
 
@@ -371,7 +403,19 @@ private fun PantallaEntradas(
                     UltimaBase.recordarRapido(it?.caracteres)
                 },
                 alVolver = { opciones = false },
+                alExportar = { exportar() },
+                alImportar = { importar() },
             )
+        }
+    }
+
+    importando?.let { (nombre, datos) ->
+        DialogoImportar(base, nombre, datos) { resultado ->
+            importando = null
+            if (resultado != null && !resultado.sinCambios) {
+                cambiado()
+                aviso = "Importado de $nombre: ${partesDelResumen(resultado).joinToString(", ")}."
+            }
         }
     }
 

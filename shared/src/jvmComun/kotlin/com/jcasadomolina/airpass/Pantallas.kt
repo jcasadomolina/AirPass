@@ -204,14 +204,17 @@ fun DialogoNuevaBase(destino: String, alCrear: (CharArray) -> Unit, alCancelar: 
 /** Frase con lo que trajo una sincronización de otro dispositivo, o que no había nada nuevo. */
 fun resumenSincronizacion(resultado: ResultadoFusion?): String {
     if (resultado == null || resultado.sinCambios) return "No había cambios de otros dispositivos."
-    val partes = listOfNotNull(
+    return "De otro dispositivo: ${partesDelResumen(resultado).joinToString(", ")}."
+}
+
+/** Lo que cambió una fusión, en trozos cortos como «2 entradas nuevas», sin los que valen cero. */
+fun partesDelResumen(resultado: ResultadoFusion): List<String> =
+    listOfNotNull(
         resultado.nuevas.takeIf { it > 0 }?.let { if (it == 1) "1 entrada nueva" else "$it entradas nuevas" },
         resultado.actualizadas.takeIf { it > 0 }?.let { if (it == 1) "1 actualizada" else "$it actualizadas" },
         resultado.borradas.takeIf { it > 0 }?.let { if (it == 1) "1 borrada" else "$it borradas" },
         resultado.gruposNuevos.takeIf { it > 0 }?.let { if (it == 1) "1 grupo nuevo" else "$it grupos nuevos" },
     )
-    return "De otro dispositivo: ${partes.joinToString(", ")}."
-}
 
 /**
  * Cabecera de la base abierta: nombre, número de entradas y estado, el botón «Guardar», que se transforma mientras
