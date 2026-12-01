@@ -121,7 +121,15 @@ fun guardarVerificado(base: BaseDeDatos): ByteArray {
 // Devuelve lo escrito, para calcular su huella y saber después si otro lo cambió.
 fun guardarEnFichero(base: BaseDeDatos, destino: Path): ByteArray {
     val datos = guardarVerificado(base)
+    escribirAtomico(datos, destino)
+    return datos
+}
 
+/**
+ * Escribe los bytes en `destino` sin riesgo de dejarlo a medias: primero en un temporal de la misma carpeta con su
+ * volcado a disco, y después lo sustituye en una sola operación. O queda el antiguo, o queda el nuevo.
+ */
+fun escribirAtomico(datos: ByteArray, destino: Path) {
     val carpeta = destino.toAbsolutePath().parent
     val temporal = Files.createTempFile(carpeta, destino.fileName.toString(), ".tmp")
     try {
@@ -134,5 +142,4 @@ fun guardarEnFichero(base: BaseDeDatos, destino: Path): ByteArray {
     } finally {
         Files.deleteIfExists(temporal)
     }
-    return datos
 }
