@@ -1,5 +1,18 @@
 package com.jcasadomolina.airpass
 
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.Surface
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.window.Dialog
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -50,7 +63,8 @@ private fun Dato(nombre: String, valor: String) {
 }
 
 /**
- * Detalle de una entrada con todos sus datos. La contraseña sale oculta, siempre con los mismos puntos
+ * Detalle de una entrada con todos sus datos, una ✕ arriba para cerrar y una barra de acciones abajo: Editar como
+ * acción principal y Borrar con contorno rojo, los dos de 48 dp. La contraseña sale oculta, siempre con los mismos puntos
  * para no revelar su longitud, y el menú ⋮ permite copiarla o mostrarla; ese estado se pierde al cerrar
  * el diálogo. `alBorrar` es opcional porque el escritorio borra desde la lista. Si la entrada tiene
  * historial, un botón con la fecha de la versión anterior permite volver a ella tras confirmarlo.
@@ -70,71 +84,100 @@ fun DialogoDetalle(
     var copiada by remember(entrada) { mutableStateOf(false) }
     val secreto = entrada.protegidos["Password"]
 
-    AlertDialog(
-        onDismissRequest = alCerrar,
-        title = { Text(entrada.texto("Title").ifEmpty { "(sin título)" }) },
-        text = {
-            Column(modifier = Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(16.dp)) {
-                Dato("Usuario", entrada.texto("UserName"))
-                Column {
-                    Text("Contraseña", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        Text(
-                            if (visible && secreto != null) secreto.toString(Charsets.UTF_8) else "••••••••••",
-                            style = MaterialTheme.typography.bodyLarge,
-                            color = MaterialTheme.colorScheme.onSurface,
-                            fontFamily = FontFamily.Monospace,
-                            modifier = Modifier.weight(1f),
-                        )
-                        Box {
-                            IconButton(onClick = { menu = true }, enabled = secreto != null) {
-                                Icon(Iconos.Opciones, contentDescription = "Opciones de la contraseña")
-                            }
-                            DropdownMenu(expanded = menu, onDismissRequest = { menu = false }) {
-                                DropdownMenuItem(
-                                    text = { Text("Copiar contraseña") },
-                                    onClick = {
-                                        menu = false
-                                        copiada = true
-                                        alCopiar()
-                                    },
-                                )
-                                DropdownMenuItem(
-                                    text = { Text(if (visible) "Ocultar contraseña" else "Mostrar contraseña") },
-                                    onClick = {
-                                        menu = false
-                                        visible = !visible
-                                    },
-                                )
+    // Diálogo propio en lugar de AlertDialog: así los botones pueden ocupar el ancho y medir 48 dp, fáciles de pulsar.
+    Dialog(onDismissRequest = alCerrar) {
+        Surface(shape = MaterialTheme.shapes.extraLarge, color = MaterialTheme.colorScheme.surface, modifier = Modifier.widthIn(max = 480.dp)) {
+            Column(Modifier.padding(top = 12.dp, bottom = 20.dp)) {
+                Row(Modifier.fillMaxWidth().padding(start = 24.dp, end = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Text(
+                        entrada.texto("Title").ifEmpty { "(sin título)" },
+                        style = MaterialTheme.typography.headlineSmall,
+                        maxLines = 2,
+                        overflow = TextOverflow.Ellipsis,
+                        modifier = Modifier.weight(1f),
+                    )
+                    IconButton(onClick = alCerrar) { Icon(Iconos.Cerrar, contentDescription = "Cerrar") }
+                }
+                Column(
+                    modifier = Modifier.weight(1f, fill = false).verticalScroll(rememberScrollState()).padding(horizontal = 24.dp, vertical = 8.dp),
+                    verticalArrangement = Arrangement.spacedBy(16.dp),
+                ) {
+                    Dato("Usuario", entrada.texto("UserName"))
+                    Column {
+                        Text("Contraseña", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            Text(
+                                if (visible && secreto != null) secreto.toString(Charsets.UTF_8) else "••••••••••",
+                                style = MaterialTheme.typography.bodyLarge,
+                                color = MaterialTheme.colorScheme.onSurface,
+                                fontFamily = FontFamily.Monospace,
+                                modifier = Modifier.weight(1f),
+                            )
+                            Box {
+                                IconButton(onClick = { menu = true }, enabled = secreto != null) {
+                                    Icon(Iconos.Opciones, contentDescription = "Opciones de la contraseña")
+                                }
+                                DropdownMenu(expanded = menu, onDismissRequest = { menu = false }) {
+                                    DropdownMenuItem(
+                                        text = { Text("Copiar contraseña") },
+                                        onClick = {
+                                            menu = false
+                                            copiada = true
+                                            alCopiar()
+                                        },
+                                    )
+                                    DropdownMenuItem(
+                                        text = { Text(if (visible) "Ocultar contraseña" else "Mostrar contraseña") },
+                                        onClick = {
+                                            menu = false
+                                            visible = !visible
+                                        },
+                                    )
+                                }
                             }
                         }
+                        if (copiada) {
+                            Text(
+                                "Copiada. Se borrará del portapapeles en $SEGUNDOS_HASTA_BORRAR segundos.",
+                                style = MaterialTheme.typography.bodySmall,
+                            )
+                        }
                     }
-                    if (copiada) {
-                        Text(
-                            "Copiada. Se borrará del portapapeles en $SEGUNDOS_HASTA_BORRAR segundos.",
-                            style = MaterialTheme.typography.bodySmall,
-                        )
+                    Dato("URL", entrada.texto("URL"))
+                    Dato("Notas", entrada.texto("Notes"))
+                    Dato("Etiquetas", entrada.etiquetas.joinToString(", "))
+                    Dato("Contraseña cambiada", fecha(entrada.contrasenaCambiada))
+                    Dato("Creada", fecha(entrada.creada))
+                    Dato("Modificada", fecha(entrada.modificada))
+                    entrada.versionAnterior?.let { anterior ->
+                        OutlinedButton(onClick = { confirmarRestaurar = true }) { Text("Volver a la versión del ${fecha(anterior)}") }
                     }
                 }
-                Dato("URL", entrada.texto("URL"))
-                Dato("Notas", entrada.texto("Notes"))
-                Dato("Etiquetas", entrada.etiquetas.joinToString(", "))
-                Dato("Contraseña cambiada", fecha(entrada.contrasenaCambiada))
-                Dato("Creada", fecha(entrada.creada))
-                Dato("Modificada", fecha(entrada.modificada))
-                entrada.versionAnterior?.let { anterior ->
-                    OutlinedButton(onClick = { confirmarRestaurar = true }) { Text("Volver a la versión del ${fecha(anterior)}") }
+                Row(
+                    modifier = Modifier.fillMaxWidth().padding(start = 24.dp, end = 24.dp, top = 12.dp),
+                    horizontalArrangement = Arrangement.spacedBy(12.dp),
+                ) {
+                    if (alBorrar != null) {
+                        OutlinedButton(
+                            onClick = alBorrar,
+                            border = BorderStroke(1.dp, MaterialTheme.colorScheme.error),
+                            colors = ButtonDefaults.outlinedButtonColors(contentColor = MaterialTheme.colorScheme.error),
+                            modifier = Modifier.weight(1f).height(48.dp),
+                        ) {
+                            Icon(Iconos.Papelera, contentDescription = null, modifier = Modifier.size(18.dp))
+                            Spacer(Modifier.width(8.dp))
+                            Text("Borrar")
+                        }
+                    }
+                    Button(onClick = alEditar, modifier = Modifier.weight(1f).height(48.dp)) {
+                        Icon(Iconos.Editar, contentDescription = null, modifier = Modifier.size(18.dp))
+                        Spacer(Modifier.width(8.dp))
+                        Text("Editar")
+                    }
                 }
             }
-        },
-        confirmButton = { TextButton(onClick = alCerrar) { Text("Cerrar") } },
-        dismissButton = {
-            Row {
-                if (alBorrar != null) TextButton(onClick = alBorrar) { Text("Borrar") }
-                TextButton(onClick = alEditar) { Text("Editar") }
-            }
-        },
-    )
+        }
+    }
 
     if (confirmarRestaurar) {
         AlertDialog(

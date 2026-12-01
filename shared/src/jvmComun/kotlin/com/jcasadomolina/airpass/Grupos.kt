@@ -1,5 +1,11 @@
 package com.jcasadomolina.airpass
 
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.scaleIn
+import androidx.compose.animation.scaleOut
+import androidx.compose.foundation.lazy.LazyListState
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -83,10 +89,16 @@ fun NavegadorGrupos(
     alCambiar: () -> Unit,
     alAbrirEntrada: (Entrada) -> Unit,
     alNuevaEntrada: (Grupo) -> Unit,
+    estadoGuardar: EstadoAccion,
+    puedeGuardar: Boolean,
+    alGuardar: () -> Unit,
     modifier: Modifier = Modifier,
     accionesEntrada: @Composable (Entrada) -> Unit = {},
 ) {
     var ruta by remember { mutableStateOf(listOf<String>()) }
+    // Cada grupo tiene su propia lista; los botones flotantes muestran su texto solo con la lista arriba del todo.
+    val estadoLista = remember(ruta) { LazyListState() }
+    val expandido by remember(estadoLista) { derivedStateOf { estadoLista.firstVisibleItemIndex == 0 && estadoLista.firstVisibleItemScrollOffset < 24 } }
     var buscando by remember { mutableStateOf(false) }
     var busqueda by remember { mutableStateOf("") }
     var menu by remember { mutableStateOf(false) }
@@ -142,8 +154,9 @@ fun NavegadorGrupos(
             }
             val resultados = if (buscando && busqueda.isNotBlank()) actual.buscar(busqueda) else null
             LazyColumn(
+                state = estadoLista,
                 modifier = Modifier.fillMaxSize(),
-                contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 4.dp, bottom = 100.dp),
+                contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 4.dp, bottom = 168.dp),
                 verticalArrangement = Arrangement.spacedBy(10.dp),
             ) {
                 if (resultados != null) {
@@ -178,26 +191,24 @@ fun NavegadorGrupos(
                 }
             }
         }
-        Box(modifier = Modifier.align(Alignment.BottomEnd).padding(20.dp)) {
-            Surface(
-                onClick = { if (habilitado) menu = true },
-                shape = RoundedCornerShape(50),
-                color = MaterialTheme.colorScheme.primary,
-                contentColor = MaterialTheme.colorScheme.onPrimary,
-                shadowElevation = 8.dp,
+        Column(
+            modifier = Modifier.align(Alignment.BottomEnd).padding(20.dp),
+            horizontalAlignment = Alignment.End,
+            verticalArrangement = Arrangement.spacedBy(12.dp),
+        ) {
+            AnimatedVisibility(
+                visible = puedeGuardar || estadoGuardar != EstadoAccion.Reposo,
+                enter = scaleIn() + fadeIn(),
+                exit = scaleOut() + fadeOut(),
             ) {
-                Row(
-                    modifier = Modifier.padding(start = 18.dp, end = 22.dp, top = 14.dp, bottom = 14.dp),
-                    horizontalArrangement = Arrangement.spacedBy(8.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    Icon(Iconos.Mas, contentDescription = null, modifier = Modifier.size(20.dp))
-                    Text("Añadir", style = MaterialTheme.typography.labelLarge)
-                }
+                BotonFlotante("Guardar", Iconos.Guardar, expandido, alGuardar, estado = estadoGuardar, destacado = true)
             }
-            DropdownMenu(expanded = menu, onDismissRequest = { menu = false }) {
-                DropdownMenuItem(text = { Text("Nueva entrada") }, onClick = { menu = false; alNuevaEntrada(actual) })
-                DropdownMenuItem(text = { Text("Nuevo grupo") }, onClick = { menu = false; creandoGrupo = true })
+            Box {
+                BotonFlotante("Añadir", Iconos.Mas, expandido, { if (habilitado) menu = true })
+                DropdownMenu(expanded = menu, onDismissRequest = { menu = false }) {
+                    DropdownMenuItem(text = { Text("Nueva entrada") }, onClick = { menu = false; alNuevaEntrada(actual) })
+                    DropdownMenuItem(text = { Text("Nuevo grupo") }, onClick = { menu = false; creandoGrupo = true })
+                }
             }
         }
     }

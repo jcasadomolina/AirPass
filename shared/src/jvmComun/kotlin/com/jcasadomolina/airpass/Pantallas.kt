@@ -217,8 +217,9 @@ fun partesDelResumen(resultado: ResultadoFusion): List<String> =
     )
 
 /**
- * Cabecera de la base abierta: nombre, número de entradas y estado, el botón «Guardar», que se transforma mientras
- * guarda y al terminar, sincronizar, las opciones y el candado para bloquear. Debajo, el último aviso o error.
+ * Cabecera de la base abierta: nombre, número de entradas y estado, y los botones de sincronizar, opciones y bloquear,
+ * que se desactivan mientras se guarda (`ocupado`). «Guardar» está abajo, en los botones flotantes. Debajo, el último
+ * aviso o error.
  */
 @Composable
 fun CabeceraBase(
@@ -226,9 +227,7 @@ fun CabeceraBase(
     subtitulo: String,
     aviso: String?,
     error: String?,
-    estadoGuardar: EstadoAccion,
-    puedeGuardar: Boolean,
-    alGuardar: () -> Unit,
+    ocupado: Boolean,
     alSincronizar: () -> Unit,
     alOpciones: () -> Unit,
     alBloquear: () -> Unit,
@@ -239,14 +238,13 @@ fun CabeceraBase(
                 Text(titulo, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
                 Text(subtitulo, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
-            BotonAccion("Guardar", estadoGuardar, alGuardar, habilitado = puedeGuardar, textoTrabajando = "Guardando…")
-            IconButton(onClick = alSincronizar, enabled = estadoGuardar != EstadoAccion.Trabajando) {
+            IconButton(onClick = alSincronizar, enabled = !ocupado) {
                 Icon(Iconos.Sincronizar, contentDescription = "Sincronizar")
             }
-            IconButton(onClick = alOpciones, enabled = estadoGuardar != EstadoAccion.Trabajando) {
+            IconButton(onClick = alOpciones, enabled = !ocupado) {
                 Icon(Iconos.Ajustes, contentDescription = "Opciones")
             }
-            IconButton(onClick = alBloquear, enabled = estadoGuardar != EstadoAccion.Trabajando) {
+            IconButton(onClick = alBloquear, enabled = !ocupado) {
                 Icon(Iconos.Candado, contentDescription = "Bloquear")
             }
         }
