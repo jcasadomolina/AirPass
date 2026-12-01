@@ -104,6 +104,47 @@ object Iconos {
         circulo(9f, 7f, 2.4f)
         circulo(15f, 17f, 2.4f)
     }
+    val Guardar = icono("Guardar") {
+        moveTo(12f, 4f)
+        lineTo(12f, 14.5f)
+        moveTo(7.5f, 10f)
+        lineTo(12f, 14.5f)
+        lineTo(16.5f, 10f)
+        moveTo(5f, 14.5f)
+        lineTo(5f, 18f)
+        arcTo(2f, 2f, 0f, false, false, 7f, 20f)
+        lineTo(17f, 20f)
+        arcTo(2f, 2f, 0f, false, false, 19f, 18f)
+        lineTo(19f, 14.5f)
+    }
+    val Editar = icono("Editar") {
+        moveTo(14.5f, 5.5f)
+        lineTo(18.5f, 9.5f)
+        moveTo(4f, 20f)
+        lineTo(8.5f, 19f)
+        lineTo(19.5f, 8f)
+        arcTo(2.1f, 2.1f, 0f, false, false, 16.5f, 5f)
+        lineTo(5.5f, 16f)
+        close()
+    }
+    val Papelera = icono("Papelera") {
+        moveTo(4.5f, 7f)
+        lineTo(19.5f, 7f)
+        moveTo(9.5f, 7f)
+        lineTo(9.5f, 4.5f)
+        lineTo(14.5f, 4.5f)
+        lineTo(14.5f, 7f)
+        moveTo(6.5f, 7f)
+        lineTo(7.5f, 19f)
+        arcTo(1.5f, 1.5f, 0f, false, false, 9f, 20.5f)
+        lineTo(15f, 20.5f)
+        arcTo(1.5f, 1.5f, 0f, false, false, 16.5f, 19f)
+        lineTo(17.5f, 7f)
+        moveTo(10.5f, 11f)
+        lineTo(10.5f, 16.5f)
+        moveTo(13.5f, 11f)
+        lineTo(13.5f, 16.5f)
+    }
     val Check = icono("Check", grosor = 2.2f) {
         moveTo(5f, 12.5f)
         lineTo(10f, 17.5f)

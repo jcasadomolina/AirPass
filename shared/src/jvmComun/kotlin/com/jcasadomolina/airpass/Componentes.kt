@@ -1,5 +1,9 @@
 package com.jcasadomolina.airpass
 
+import androidx.compose.animation.animateContentSize
+import androidx.compose.animation.expandHorizontally
+import androidx.compose.animation.shrinkHorizontally
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.SizeTransform
@@ -123,6 +127,51 @@ fun BotonAccion(
                 EstadoAccion.Hecho -> Box(Modifier.size(48.dp), Alignment.Center) {
                     Icon(Iconos.Check, contentDescription = "Hecho", modifier = Modifier.size(22.dp))
                 }
+            }
+        }
+    }
+}
+
+/**
+ * Botón flotante con icono y texto, como los de Android. Cuando `expandido` es false (al hacer scroll) el texto se
+ * recoge con animación y queda un círculo con el icono, para no tapar la lista. Como BotonAccion, muestra un indicador
+ * mientras trabaja y termina en un círculo verde con ✓. `destacado` lo pinta en verde, para la acción pendiente.
+ */
+@Composable
+fun BotonFlotante(
+    texto: String,
+    icono: ImageVector,
+    expandido: Boolean,
+    alPulsar: () -> Unit,
+    estado: EstadoAccion = EstadoAccion.Reposo,
+    destacado: Boolean = false,
+) {
+    val verde = estado == EstadoAccion.Hecho || destacado
+    val fondo by animateColorAsState(if (verde) MaterialTheme.colorScheme.secondary else MaterialTheme.colorScheme.primary)
+    val tinta by animateColorAsState(if (verde) MaterialTheme.colorScheme.onSecondary else MaterialTheme.colorScheme.onPrimary)
+    Surface(
+        onClick = alPulsar,
+        enabled = estado == EstadoAccion.Reposo,
+        shape = RoundedCornerShape(50),
+        color = fondo,
+        contentColor = tinta,
+        shadowElevation = 8.dp,
+    ) {
+        Row(
+            modifier = Modifier.height(56.dp).animateContentSize().padding(horizontal = 16.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            when (estado) {
+                EstadoAccion.Trabajando -> CircularProgressIndicator(Modifier.size(24.dp), color = tinta, strokeWidth = 2.dp)
+                EstadoAccion.Hecho -> Icon(Iconos.Check, contentDescription = "Hecho", modifier = Modifier.size(24.dp))
+                EstadoAccion.Reposo -> Icon(icono, contentDescription = if (expandido) null else texto, modifier = Modifier.size(24.dp))
+            }
+            AnimatedVisibility(
+                visible = expandido && estado == EstadoAccion.Reposo,
+                enter = expandHorizontally() + fadeIn(),
+                exit = shrinkHorizontally() + fadeOut(),
+            ) {
+                Text(texto, style = MaterialTheme.typography.labelLarge, modifier = Modifier.padding(start = 10.dp, end = 4.dp))
             }
         }
     }
