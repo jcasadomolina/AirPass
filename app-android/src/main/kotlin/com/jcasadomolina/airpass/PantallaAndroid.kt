@@ -323,6 +323,7 @@ private fun PantallaEntradas(
     val biometria = remember { biometriaDisponible(contexto) }
     var huella by remember { mutableStateOf(tieneHuella(contexto, sesion.uri)) }
     var opciones by remember { mutableStateOf(false) }
+    var importando by remember { mutableStateOf<Pair<String, ByteArray>?>(null) }
     var rapido by remember { mutableStateOf(sesion.rapido) }
     var edicion by remember { mutableStateOf<Edicion?>(null) }
     // La última edición mostrada, para que la pantalla siga pintándose mientras se desliza al cerrarse.
@@ -340,6 +341,41 @@ private fun PantallaEntradas(
         error = null
         alCambiar()
     }
+
+    // La copia es la misma base cifrada con la misma contraseña, con su propia semilla y sal: no comparte claves.
+    fun exportarA(destino: Uri) {
+        if (guardando) return
+        opciones = false
+        error = null
+        aviso = "Exportando la copia…"
+        estadoGuardar = EstadoAccion.Trabajando
+        ambito.launch {
+            try {
+                // Exportar vuelve a derivar la clave, y eso tarda: fuera del hilo de la interfaz.
+                withContext(Dispatchers.IO) { escribirEnUri(contexto.contentResolver, destino, guardarVerificado(base)) }
+                aviso = "Copia guardada en ${nombreDe(contexto, destino) ?: "el fichero elegido"}."
+            } catch (e: Exception) {
+                aviso = null
+                error = "No se ha podido exportar la copia. ${e.message.orEmpty()}"
+            } finally {
+                estadoGuardar = EstadoAccion.Reposo
+            }
+        }
+    }
+
+    val elegirExportar = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/octet-stream")) { destino ->
+        if (destino != null) exportarA(destino)
+    }
+    val elegirImportar = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { origen ->
+        if (origen != null) {
+            val datos = runCatching { contexto.contentResolver.openInputStream(origen)?.use { it.readBytes() } }.getOrNull()
+            if (datos == null) error = "No se puede leer el fichero." else importando = (nombreDe(contexto, origen) ?: "otra base") to datos
+        }
+    }
+
+    fun exportar() = elegirExportar.launch("${base.raiz.nombre} (copia).kdbx")
+
+    fun importar() = elegirImportar.launch(arrayOf("*/*"))
 
     // Guardar y sincronizar son lo mismo: antes de escribir se lee el fichero y, si otro dispositivo lo cambió
     // (por ejemplo, Drive bajó una versión nueva), se fusionan sus cambios. Sincronizar solo escribe si hay algo nuevo.
@@ -455,6 +491,8 @@ private fun PantallaEntradas(
                     recordarRapido(contexto, it?.caracteres)
                 },
                 alVolver = { opciones = false },
+                alExportar = { exportar() },
+                alImportar = { importar() },
                 extras = {
                     if (biometria) {
                         TarjetaDesplegable(
@@ -486,6 +524,16 @@ private fun PantallaEntradas(
                     }
                 },
             )
+        }
+    }
+
+    importando?.let { (nombre, datos) ->
+        DialogoImportar(base, nombre, datos) { resultado ->
+            importando = null
+            if (resultado != null && !resultado.sinCambios) {
+                cambiado()
+                aviso = "Importado de $nombre: ${partesDelResumen(resultado).joinToString(", ")}."
+            }
         }
     }
 

@@ -1,5 +1,19 @@
 package com.jcasadomolina.airpass
 
+import androidx.compose.foundation.clickable
+import androidx.compose.material3.Icon
+import androidx.compose.material3.Surface
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.text.font.FontWeight
+import com.jcasadomolina.airpass.core.ClaveIncorrectaException
+import com.jcasadomolina.airpass.core.FicheroManipuladoException
+import com.jcasadomolina.airpass.core.ResultadoFusion
+import com.jcasadomolina.airpass.core.abrirKdbx
+import com.jcasadomolina.airpass.core.fusionar
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -48,7 +62,8 @@ fun NotaOpcion(texto: String) {
  * Pantalla de opciones de la base abierta. El desbloqueo rápido se activa con un interruptor que pide la contraseña
  * maestra y cuántos caracteres usar: AirPass la comprueba y prepara el código, porque la contraseña no se guarda.
  * `alCambiarRapido` recibe el desbloqueo nuevo o null para que la plataforma lo use y recuerde la preferencia.
- * `extras` añade opciones propias de la plataforma, como la huella en Android.
+ * `extras` añade opciones propias de la plataforma, como la huella en Android. `alExportar` y `alImportar` piden a la
+ * plataforma el fichero de destino o de origen.
  */
 @Composable
 fun PantallaOpciones(
@@ -56,6 +71,8 @@ fun PantallaOpciones(
     rapido: DesbloqueoRapido?,
     alCambiarRapido: (DesbloqueoRapido?) -> Unit,
     alVolver: () -> Unit,
+    alExportar: () -> Unit,
+    alImportar: () -> Unit,
     extras: @Composable ColumnScope.() -> Unit = {},
 ) {
     var activando by remember { mutableStateOf(false) }
@@ -90,6 +107,17 @@ fun PantallaOpciones(
                     )
                 }
                 extras()
+                Surface(
+                    shape = MaterialTheme.shapes.large,
+                    color = MaterialTheme.colorScheme.surface,
+                    shadowElevation = 3.dp,
+                    modifier = Modifier.fillMaxWidth(),
+                ) {
+                    Column(Modifier.padding(6.dp)) {
+                        FilaAccion("Exportar una copia", "Guarda esta base, cifrada con la misma contraseña, en otro fichero.", alExportar)
+                        FilaAccion("Importar otra base", "Añade a esta base las entradas y grupos de otro fichero .kdbx.", alImportar)
+                    }
+                }
             }
         }
     }
@@ -104,6 +132,123 @@ fun PantallaOpciones(
             alCancelar = { activando = false },
         )
     }
+}
+
+/** Fila pulsable de una tarjeta de opciones: título, explicación corta debajo y flecha. */
+@Composable
+private fun FilaAccion(titulo: String, explicacion: String, alPulsar: () -> Unit) {
+    Row(
+        modifier = Modifier.fillMaxWidth().clip(MaterialTheme.shapes.medium).clickable(onClick = alPulsar)
+            .padding(horizontal = 12.dp, vertical = 10.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Column(Modifier.weight(1f)) {
+            Text(titulo, style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.Medium)
+            Text(explicacion, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        }
+        Icon(Iconos.Siguiente, contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
+    }
+}
+
+/**
+ * Importa otra base dentro de `base`: pide su contraseña, la abre fuera del hilo de la interfaz porque derivar la
+ * clave tarda, y fusiona sus entradas y grupos sin su papelera. Muestra qué se ha traído; `alTerminar` recibe el
+ * resumen, o null si se canceló.
+ */
+@Composable
+fun DialogoImportar(base: BaseDeDatos, nombre: String, datos: ByteArray, alTerminar: (ResultadoFusion?) -> Unit) {
+    // shortcut: igual que la contraseña maestra, el campo de Compose guarda el texto en un String.
+    var contrasena by remember { mutableStateOf("") }
+    var estado by remember { mutableStateOf(EstadoAccion.Reposo) }
+    var error by remember { mutableStateOf<String?>(null) }
+    var resultado by remember { mutableStateOf<ResultadoFusion?>(null) }
+    val ambito = rememberCoroutineScope()
+
+    fun importar() {
+        if (contrasena.isEmpty() || estado != EstadoAccion.Reposo) return
+        val caracteres = contrasena.toCharArray()
+        contrasena = ""
+        error = null
+        estado = EstadoAccion.Trabajando
+        ambito.launch {
+            try {
+                val otra = withContext(Dispatchers.IO) { abrirKdbx(datos, caracteres) }
+                try {
+                    resultado = base.fusionar(otra, importando = true)
+                } finally {
+                    otra.borrarSecretos()
+                }
+                estado = EstadoAccion.Hecho
+            } catch (e: ClaveIncorrectaException) {
+                error = "La contraseña no es correcta o el fichero ha sido manipulado."
+                estado = EstadoAccion.Reposo
+            } catch (e: FicheroManipuladoException) {
+                error = "El contenido del fichero ha sido modificado o está dañado."
+                estado = EstadoAccion.Reposo
+            } catch (e: IllegalArgumentException) {
+                error = "No se puede importar el fichero. ${e.message.orEmpty()}"
+                estado = EstadoAccion.Reposo
+            } finally {
+                caracteres.fill('\u0000')
+            }
+        }
+    }
+
+    AlertDialog(
+        onDismissRequest = { if (estado != EstadoAccion.Trabajando) alTerminar(resultado) },
+        title = { Text("Importar $nombre") },
+        text = {
+            Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                val hecho = resultado
+                if (hecho != null) {
+                    Text(
+                        if (hecho.sinCambios) {
+                            "No había nada nuevo que importar."
+                        } else {
+                            "Importado: ${partesDelResumen(hecho).joinToString(", ")}. Los cambios no llegan al fichero hasta que guardes."
+                        },
+                        style = MaterialTheme.typography.bodyMedium,
+                    )
+                } else {
+                    Text(
+                        "Escribe la contraseña de esa base. Sus entradas y grupos se añadirán a esta; su papelera, no.",
+                        style = MaterialTheme.typography.bodyMedium,
+                    )
+                    OutlinedTextField(
+                        value = contrasena,
+                        onValueChange = {
+                            contrasena = it
+                            error = null
+                        },
+                        label = { Text("Contraseña de $nombre") },
+                        singleLine = true,
+                        enabled = estado == EstadoAccion.Reposo,
+                        isError = error != null,
+                        supportingText = { error?.let { Text(it) } },
+                        visualTransformation = PasswordVisualTransformation(),
+                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password, imeAction = ImeAction.Done),
+                        keyboardActions = KeyboardActions(onDone = { importar() }),
+                        modifier = Modifier.fillMaxWidth(),
+                    )
+                    if (estado == EstadoAccion.Trabajando) {
+                        Text("Derivando la clave…", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    }
+                }
+            }
+        },
+        confirmButton = {
+            if (resultado != null) {
+                TextButton(onClick = { alTerminar(resultado) }) { Text("Cerrar") }
+            } else {
+                TextButton(onClick = { importar() }, enabled = contrasena.isNotEmpty() && estado == EstadoAccion.Reposo) { Text("Importar") }
+            }
+        },
+        dismissButton = {
+            if (resultado == null) {
+                TextButton(onClick = { alTerminar(null) }, enabled = estado != EstadoAccion.Trabajando) { Text("Cancelar") }
+            }
+        },
+    )
 }
 
 /**
