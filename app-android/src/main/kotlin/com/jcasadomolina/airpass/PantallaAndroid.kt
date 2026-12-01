@@ -1,5 +1,7 @@
 package com.jcasadomolina.airpass
 
+import com.jcasadomolina.airpass.core.Destino
+import com.jcasadomolina.airpass.core.guardarEn
 import android.content.Context
 import android.content.pm.PackageManager
 import android.net.Uri
@@ -49,7 +51,6 @@ import com.jcasadomolina.airpass.core.leerInvitacion
 import com.jcasadomolina.airpass.core.sincronizarCon
 import com.jcasadomolina.airpass.core.exportarCsv
 import com.jcasadomolina.airpass.core.importarCsv
-import com.jcasadomolina.airpass.core.fusionarSiCambio
 import com.jcasadomolina.airpass.core.huellaDe
 import com.jcasadomolina.airpass.core.anadirEntrada
 import com.jcasadomolina.airpass.core.borrarEntrada
@@ -65,7 +66,7 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
 // En Android no hay rutas: el fichero se identifica por una Uri que da el selector del sistema.
-// `huella` es la del fichero tal como se leyó o escribió por última vez: si cambia, otro dispositivo lo tocó.
+// `destinos` son los sitios donde se guarda la base, cada uno con la huella de lo último que AirPass leyó o escribió.
 private const val PERMISO_RED_LOCAL = "android.permission.ACCESS_LOCAL_NETWORK"
 
 private class SesionAndroid(
@@ -73,7 +74,7 @@ private class SesionAndroid(
     val uri: Uri,
     val nombre: String,
     var rapido: DesbloqueoRapido?,
-    var huella: ByteArray,
+    val destinos: MutableList<Destino>,
 )
 
 @Composable
@@ -201,6 +202,9 @@ private fun PantallaAbrir(motivo: String?, alAbrir: (SesionAndroid) -> Unit) {
         if (creado != null) nuevaEn = creado
     }
 
+    fun sitios(uri: Uri, datos: ByteArray) =
+        mutableListOf(Destino(AlmacenUri(contexto.contentResolver, uri, nombreDe(contexto, uri) ?: "Base de datos"), huellaDe(datos)))
+
     suspend fun leerDatos(elegido: Uri): ByteArray = withContext(Dispatchers.IO) {
         contexto.contentResolver.openInputStream(elegido)?.use { it.readBytes() } ?: throw IOException("No se puede leer el fichero")
     }
@@ -245,7 +249,7 @@ private fun PantallaAbrir(motivo: String?, alAbrir: (SesionAndroid) -> Unit) {
                 val datos = leerDatos(elegido)
                 val base = withContext(Dispatchers.IO) { abrirKdbx(datos, caracteres) }
                 val codigo = caracteresRapido(contexto)?.let { DesbloqueoRapido.desde(caracteres, it) }
-                entrar(SesionAndroid(base, elegido, nombre ?: "Base de datos", codigo, huellaDe(datos)))
+                entrar(SesionAndroid(base, elegido, nombre ?: "Base de datos", codigo, sitios(elegido, datos)))
             } finally {
                 caracteres.fill('\u0000')
             }
@@ -265,7 +269,7 @@ private fun PantallaAbrir(motivo: String?, alAbrir: (SesionAndroid) -> Unit) {
                 uri = destino
                 nombre = nombreNuevo
                 val codigo = caracteresRapido(contexto)?.let { DesbloqueoRapido.desde(caracteres, it) }
-                entrar(SesionAndroid(base, destino, nombreNuevo ?: "Base de datos", codigo, huellaDe(datos)))
+                entrar(SesionAndroid(base, destino, nombreNuevo ?: "Base de datos", codigo, sitios(destino, datos)))
             } finally {
                 caracteres.fill('\u0000')
             }
@@ -280,7 +284,7 @@ private fun PantallaAbrir(motivo: String?, alAbrir: (SesionAndroid) -> Unit) {
             val compuesta = leerHuella(contexto) ?: return@lanzar
             try {
                 val base = withContext(Dispatchers.IO) { abrirKdbxConClave(datos, compuesta) }
-                entrar(SesionAndroid(base, elegido, nombre ?: "Base de datos", null, huellaDe(datos)))
+                entrar(SesionAndroid(base, elegido, nombre ?: "Base de datos", null, sitios(elegido, datos)))
             } catch (e: ClaveIncorrectaException) {
                 olvidarHuella(contexto)
                 huella = false
@@ -446,13 +450,12 @@ private fun PantallaEntradas(
         ambito.launch {
             try {
                 // Leer, fusionar y derivar la clave tarda: fuera del hilo de la interfaz.
-                val (resultado, escrito) = withContext(Dispatchers.IO) {
-                    val actual = contexto.contentResolver.openInputStream(sesion.uri)?.use { it.readBytes() } ?: throw IOException("No se puede leer el fichero")
-                    val resultado = base.fusionarSiCambio(actual, sesion.huella)
-                    val escribir = !soloSiHayCambios || sinGuardar || resultado?.sinCambios == false
-                    sesion.huella = huellaDe(if (escribir) guardarVerificado(base).also { escribirEnUri(contexto.contentResolver, sesion.uri, it) } else actual)
-                    resultado to escribir
+                val guardado = withContext(Dispatchers.IO) {
+                    base.guardarEn(sesion.destinos, escribirSiempre = !soloSiHayCambios || sinGuardar)
                 }
+                val resultado = guardado.traido
+                val escrito = guardado.escrito
+                if (guardado.fallos.isNotEmpty()) error = "No se ha podido sincronizar con: ${guardado.fallos.joinToString("; ")}."
                 if (resultado?.sinCambios == false) version++
                 if (escrito) alGuardar()
                 val traido = resumenSincronizacion(resultado)

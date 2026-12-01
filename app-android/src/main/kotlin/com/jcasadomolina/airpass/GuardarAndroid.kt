@@ -2,6 +2,7 @@ package com.jcasadomolina.airpass
 
 import android.content.ContentResolver
 import android.net.Uri
+import com.jcasadomolina.airpass.core.Almacen
 import java.io.FileOutputStream
 import java.io.IOException
 
@@ -18,6 +19,13 @@ internal fun escribirEnUri(resolver: ContentResolver, uri: Uri, datos: ByteArray
         runCatching { sobrescribir(resolver, uri, anterior) }
         throw e
     }
+}
+
+/** Un documento elegido con el selector del sistema: puede estar en el teléfono o en Drive, OneDrive, Dropbox... */
+class AlmacenUri(private val resolver: ContentResolver, val uri: Uri, override val descripcion: String) : Almacen {
+    override fun leer(): ByteArray? = resolver.openInputStream(uri)?.use { it.readBytes() }
+
+    override fun escribir(datos: ByteArray) = escribirEnUri(resolver, uri, datos)
 }
 
 private fun leer(resolver: ContentResolver, uri: Uri): ByteArray =

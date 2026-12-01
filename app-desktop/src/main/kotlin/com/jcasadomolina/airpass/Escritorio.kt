@@ -1,5 +1,8 @@
 package com.jcasadomolina.airpass
 
+import com.jcasadomolina.airpass.core.AlmacenFichero
+import com.jcasadomolina.airpass.core.Destino
+import com.jcasadomolina.airpass.core.guardarEn
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -27,7 +30,6 @@ import com.jcasadomolina.airpass.core.abrirKdbx
 import com.jcasadomolina.airpass.core.crearKdbx
 import com.jcasadomolina.airpass.core.exportarCsv
 import com.jcasadomolina.airpass.core.importarCsv
-import com.jcasadomolina.airpass.core.fusionarSiCambio
 import com.jcasadomolina.airpass.core.huellaDe
 import com.jcasadomolina.airpass.core.anadirEntrada
 import com.jcasadomolina.airpass.core.borrarEntrada
@@ -45,8 +47,8 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
-// `huella` es la del fichero tal como se leyó o escribió por última vez: si cambia, otro dispositivo lo tocó.
-private class Sesion(val base: BaseDeDatos, val fichero: File, var rapido: DesbloqueoRapido?, var huella: ByteArray)
+// `destinos` son los sitios donde se guarda la base, cada uno con la huella de lo último que AirPass leyó o escribió.
+private class Sesion(val base: BaseDeDatos, val fichero: File, var rapido: DesbloqueoRapido?, val destinos: MutableList<Destino>)
 
 // `pideSalir` llega a true cuando el usuario cierra la ventana. La aplicación no sale
 // hasta que se llama a `alSalir`, para poder avisar si hay cambios sin guardar.
@@ -93,7 +95,7 @@ fun Escritorio(pideSalir: Boolean, alSalir: () -> Unit, alCancelarSalida: () -> 
             if (abierta == null) {
                 PantallaAbrir(motivo = motivo, alAbrir = { base, fichero, rapido, huella ->
                     motivo = null
-                    sesion = Sesion(base, fichero, rapido, huella)
+                    sesion = Sesion(base, fichero, rapido, mutableListOf(Destino(AlmacenFichero(fichero.toPath()), huella)))
                 })
             } else if (bloqueada) {
                 PantallaDesbloqueoRapido(
@@ -348,13 +350,12 @@ private fun PantallaEntradas(
         ambito.launch {
             try {
                 // Leer, fusionar y derivar la clave tarda: fuera del hilo de la interfaz.
-                val (resultado, escrito) = withContext(Dispatchers.IO) {
-                    val actual = sesion.fichero.readBytes()
-                    val resultado = base.fusionarSiCambio(actual, sesion.huella)
-                    val escribir = !soloSiHayCambios || sinGuardar || resultado?.sinCambios == false
-                    sesion.huella = huellaDe(if (escribir) guardarEnFichero(base, sesion.fichero.toPath()) else actual)
-                    resultado to escribir
+                val guardado = withContext(Dispatchers.IO) {
+                    base.guardarEn(sesion.destinos, escribirSiempre = !soloSiHayCambios || sinGuardar)
                 }
+                val resultado = guardado.traido
+                val escrito = guardado.escrito
+                if (guardado.fallos.isNotEmpty()) error = "No se ha podido sincronizar con: ${guardado.fallos.joinToString("; ")}."
                 if (resultado?.sinCambios == false) version++
                 if (escrito) alGuardar()
                 val traido = resumenSincronizacion(resultado)
