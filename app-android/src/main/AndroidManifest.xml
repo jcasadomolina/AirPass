@@ -4,6 +4,8 @@
     <uses-permission android:name="android.permission.USE_BIOMETRIC" />
     <!-- Solo para sincronizar por QR con el ordenador, en la red local, con un canal cifrado y autenticado. -->
     <uses-permission android:name="android.permission.INTERNET" />
+    <!-- Desde Android 17, conectarse a otro dispositivo de la red local exige además este permiso, que se pide al usarlo. -->
+    <uses-permission android:name="android.permission.ACCESS_LOCAL_NETWORK" />
 
     <!-- allowBackup=false: Android no incluye los datos de AirPass en las copias de seguridad (SR-08).
          configChanges: girar la pantalla no destruye la actividad, así que la base de datos

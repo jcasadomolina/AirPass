@@ -106,6 +106,11 @@ fun DialogoQr(base: BaseDeDatos, alTerminar: (ResultadoFusion?) -> Unit) {
                     invitacion != null -> {
                         CodigoQr(invitacion.comoTexto(), 220.dp)
                         Text(
+                            "Esperando en ${invitacion.direcciones.joinToString(", ")}, puerto ${invitacion.puerto}",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                        Text(
                             "En el móvil, abre esta base en AirPass y ve a Opciones → «Sincronizar con el ordenador». " +
                                 "Los dos tenéis que estar en la misma red Wi-Fi. El código sirve una sola vez y caduca en 2 minutos.",
                             style = MaterialTheme.typography.bodyMedium,

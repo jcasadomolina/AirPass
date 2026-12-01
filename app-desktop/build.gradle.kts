@@ -1,3 +1,4 @@
+import java.nio.file.Files
 import org.jetbrains.compose.desktop.application.dsl.TargetFormat
 
 plugins {
@@ -26,6 +27,16 @@ compose.desktop {
             targetFormats(TargetFormat.Dmg, TargetFormat.Msi, TargetFormat.Deb)
             packageName = "com.jcasadomolina.airpass"
             packageVersion = "1.0.0"
+        }
+    }
+}
+// En Windows, el runtime que genera jlink trae carpetas de solo lectura y la siguiente createDistributable no puede
+// borrarlas. Antes de empezar se les quita ese atributo.
+tasks.matching { it.name == "createDistributable" }.configureEach {
+    val binarios = project.layout.buildDirectory.dir("compose/binaries")
+    doFirst {
+        binarios.get().asFile.walkBottomUp().forEach {
+            runCatching { Files.setAttribute(it.toPath(), "dos:readonly", false) }
         }
     }
 }
