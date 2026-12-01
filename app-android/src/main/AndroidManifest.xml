@@ -2,6 +2,8 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
 
     <uses-permission android:name="android.permission.USE_BIOMETRIC" />
+    <!-- Solo para sincronizar por QR con el ordenador, en la red local, con un canal cifrado y autenticado. -->
+    <uses-permission android:name="android.permission.INTERNET" />
 
     <!-- allowBackup=false: Android no incluye los datos de AirPass en las copias de seguridad (SR-08).
          configChanges: girar la pantalla no destruye la actividad, así que la base de datos

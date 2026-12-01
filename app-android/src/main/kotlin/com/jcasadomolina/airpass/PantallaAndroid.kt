@@ -39,7 +39,13 @@ import com.jcasadomolina.airpass.core.FicheroManipuladoException
 import com.jcasadomolina.airpass.core.Grupo
 import com.jcasadomolina.airpass.core.abrirKdbx
 import com.jcasadomolina.airpass.core.abrirKdbxConClave
+import com.google.mlkit.vision.barcode.common.Barcode
+import com.google.mlkit.vision.codescanner.GmsBarcodeScannerOptions
+import com.google.mlkit.vision.codescanner.GmsBarcodeScanning
+import com.jcasadomolina.airpass.core.SincronizacionException
 import com.jcasadomolina.airpass.core.crearKdbx
+import com.jcasadomolina.airpass.core.leerInvitacion
+import com.jcasadomolina.airpass.core.sincronizarCon
 import com.jcasadomolina.airpass.core.exportarCsv
 import com.jcasadomolina.airpass.core.importarCsv
 import com.jcasadomolina.airpass.core.fusionarSiCambio
@@ -430,7 +436,7 @@ private fun PantallaEntradas(
 
     // Guardar y sincronizar son lo mismo: antes de escribir se lee el fichero y, si otro dispositivo lo cambió
     // (por ejemplo, Drive bajó una versión nueva), se fusionan sus cambios. Sincronizar solo escribe si hay algo nuevo.
-    fun guardar(soloSiHayCambios: Boolean = false) {
+    fun guardar(soloSiHayCambios: Boolean = false, antes: String? = null) {
         if (guardando) return
         estadoGuardar = EstadoAccion.Trabajando
         error = null
@@ -447,7 +453,7 @@ private fun PantallaEntradas(
                 if (resultado?.sinCambios == false) version++
                 if (escrito) alGuardar()
                 val traido = resumenSincronizacion(resultado)
-                aviso = if (escrito) "Cambios guardados. " + traido else traido
+                aviso = (antes?.let { "$it " } ?: "") + if (escrito) "Cambios guardados. " + traido else traido
                 estadoGuardar = EstadoAccion.Hecho
             } catch (e: ClaveIncorrectaException) {
                 error = "El fichero se ha cambiado con otra contraseña desde otro dispositivo. No se ha guardado, para no " +
@@ -462,6 +468,49 @@ private fun PantallaEntradas(
             delay(1200)
             estadoGuardar = EstadoAccion.Reposo
         }
+    }
+
+    // Sincronización por QR, lado del móvil: el escáner de Google Play Services lee el código sin que AirPass tenga
+    // permiso de cámara, y la conexión con el ordenador va en segundo plano.
+    fun sincronizarPorQr(texto: String) {
+        val invitacion = try {
+            leerInvitacion(texto)
+        } catch (e: IllegalArgumentException) {
+            error = e.message
+            return
+        }
+        if (guardando) return
+        opciones = false
+        error = null
+        aviso = "Sincronizando con el ordenador…"
+        estadoGuardar = EstadoAccion.Trabajando
+        ambito.launch {
+            try {
+                val resultado = withContext(Dispatchers.IO) { base.sincronizarCon(invitacion) }
+                estadoGuardar = EstadoAccion.Reposo
+                if (!resultado.sinCambios) cambiado()
+                val delOrdenador = if (resultado.sinCambios) "Sincronizado con el ordenador." else "Del ordenador: ${partesDelResumen(resultado).joinToString(", ")}."
+                guardar(antes = delOrdenador)
+            } catch (e: SincronizacionException) {
+                aviso = null
+                error = e.message
+            } catch (e: SecurityException) {
+                aviso = null
+                error = "La conexión no es de confianza: el código no coincide. No se ha intercambiado nada."
+            } catch (e: IOException) {
+                aviso = null
+                error = e.message ?: "Se ha perdido la conexión con el ordenador."
+            } finally {
+                if (estadoGuardar == EstadoAccion.Trabajando) estadoGuardar = EstadoAccion.Reposo
+            }
+        }
+    }
+
+    fun escanearQr() {
+        val opcionesEscaner = GmsBarcodeScannerOptions.Builder().setBarcodeFormats(Barcode.FORMAT_QR_CODE).build()
+        GmsBarcodeScanning.getClient(contexto, opcionesEscaner).startScan()
+            .addOnSuccessListener { codigo -> codigo.rawValue?.let(::sincronizarPorQr) }
+            .addOnFailureListener { error = "No se puede usar el escáner de códigos: ${it.message.orEmpty()}" }
     }
 
     Box(Modifier.fillMaxSize()) {
@@ -547,6 +596,9 @@ private fun PantallaEntradas(
                 alExportarCsv = { exportarCsv() },
                 alImportarCsv = { importarCsv() },
                 extras = {
+                    TarjetaAcciones {
+                        FilaAccion("Sincronizar con el ordenador", "Escanea el código QR que muestra AirPass en el ordenador, en la misma Wi-Fi.") { escanearQr() }
+                    }
                     if (biometria) {
                         TarjetaDesplegable(
                             titulo = "Desbloqueo con huella",

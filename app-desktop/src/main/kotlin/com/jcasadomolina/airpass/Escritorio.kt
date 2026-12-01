@@ -249,6 +249,7 @@ private fun PantallaEntradas(
     var detalle by remember { mutableStateOf<Entrada?>(null) }
     var opciones by remember { mutableStateOf(false) }
     var importando by remember { mutableStateOf<Pair<String, ByteArray>?>(null) }
+    var qr by remember { mutableStateOf(false) }
     var rapido by remember { mutableStateOf(sesion.rapido) }
     // La última edición mostrada, para que la pantalla siga pintándose mientras se desliza al cerrarse.
     val mostrada = remember { mutableStateOf<Edicion?>(null) }.apply { if (edicion != null) value = edicion }.value
@@ -340,7 +341,7 @@ private fun PantallaEntradas(
 
     // Guardar y sincronizar son lo mismo: antes de escribir se lee el fichero y, si otro dispositivo lo cambió
     // (por ejemplo, Drive bajó una versión nueva), se fusionan sus cambios. Sincronizar solo escribe si hay algo nuevo.
-    fun guardar(soloSiHayCambios: Boolean = false) {
+    fun guardar(soloSiHayCambios: Boolean = false, antes: String? = null) {
         if (guardando) return
         estadoGuardar = EstadoAccion.Trabajando
         error = null
@@ -357,7 +358,7 @@ private fun PantallaEntradas(
                 if (resultado?.sinCambios == false) version++
                 if (escrito) alGuardar()
                 val traido = resumenSincronizacion(resultado)
-                aviso = if (escrito) "Cambios guardados en ${sesion.fichero.name}. " + traido else traido
+                aviso = (antes?.let { "$it " } ?: "") + if (escrito) "Cambios guardados en ${sesion.fichero.name}. " + traido else traido
                 estadoGuardar = EstadoAccion.Hecho
             } catch (e: ClaveIncorrectaException) {
                 error = "El fichero se ha cambiado con otra contraseña desde otro dispositivo. No se ha guardado, para no " +
@@ -444,7 +445,23 @@ private fun PantallaEntradas(
                 alImportar = { importar() },
                 alExportarCsv = { exportarCsv() },
                 alImportarCsv = { importarCsv() },
+                extras = {
+                    TarjetaAcciones {
+                        FilaAccion("Sincronizar con el móvil", "Muestra un código QR para que AirPass del móvil se conecte por la Wi-Fi.") { opciones = false; qr = true }
+                    }
+                },
             )
+        }
+    }
+
+    if (qr) {
+        DialogoQr(base) { resultado ->
+            qr = false
+            if (resultado != null) {
+                if (!resultado.sinCambios) cambiado()
+                val delMovil = if (resultado.sinCambios) "Sincronizado con el móvil." else "Del móvil: ${partesDelResumen(resultado).joinToString(", ")}."
+                guardar(antes = delMovil)
+            }
         }
     }
 

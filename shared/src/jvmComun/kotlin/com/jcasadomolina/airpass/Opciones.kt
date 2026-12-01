@@ -168,9 +168,22 @@ fun resumenCsv(resultado: ResultadoCsv, nombre: String): String {
     return "Importadas $importadas de $nombre$repetidas. Borra el CSV: tiene las contraseñas en claro."
 }
 
+/** Tarjeta blanca de Opciones que agrupa filas de acciones. */
+@Composable
+fun TarjetaAcciones(contenido: @Composable ColumnScope.() -> Unit) {
+    Surface(
+        shape = MaterialTheme.shapes.large,
+        color = MaterialTheme.colorScheme.surface,
+        shadowElevation = 3.dp,
+        modifier = Modifier.fillMaxWidth(),
+    ) {
+        Column(Modifier.padding(6.dp), content = contenido)
+    }
+}
+
 /** Fila pulsable de una tarjeta de opciones: título, explicación corta debajo y flecha. */
 @Composable
-private fun FilaAccion(titulo: String, explicacion: String, alPulsar: () -> Unit) {
+fun FilaAccion(titulo: String, explicacion: String, alPulsar: () -> Unit) {
     Row(
         modifier = Modifier.fillMaxWidth().clip(MaterialTheme.shapes.medium).clickable(onClick = alPulsar)
             .padding(horizontal = 12.dp, vertical = 10.dp),
