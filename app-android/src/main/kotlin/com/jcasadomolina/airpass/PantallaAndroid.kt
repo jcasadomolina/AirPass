@@ -39,6 +39,7 @@ import com.jcasadomolina.airpass.core.FicheroManipuladoException
 import com.jcasadomolina.airpass.core.Grupo
 import com.jcasadomolina.airpass.core.abrirKdbx
 import com.jcasadomolina.airpass.core.abrirKdbxConClave
+import com.jcasadomolina.airpass.core.crearKdbx
 import com.jcasadomolina.airpass.core.fusionarSiCambio
 import com.jcasadomolina.airpass.core.huellaDe
 import com.jcasadomolina.airpass.core.anadirEntrada
@@ -172,6 +173,7 @@ private fun PantallaAbrir(motivo: String?, alAbrir: (SesionAndroid) -> Unit) {
     var estado by remember { mutableStateOf(EstadoAccion.Reposo) }
     val ambito = rememberCoroutineScope()
     var huella by remember(uri) { mutableStateOf(uri?.let { tieneHuella(contexto, it) } == true) }
+    var nuevaEn by remember { mutableStateOf<Uri?>(null) }
 
     // El selector de documentos del sistema: AirPass solo recibe acceso al fichero elegido,
     // sin pedir permiso para leer todo el almacenamiento.
@@ -181,6 +183,11 @@ private fun PantallaAbrir(motivo: String?, alAbrir: (SesionAndroid) -> Unit) {
             nombre = nombreDe(contexto, elegido)
             error = null
         }
+    }
+
+    // Crear documento: el usuario elige dónde, también en Drive u otra nube, y el sistema da permiso sobre ese fichero.
+    val crearDocumento = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/octet-stream")) { creado ->
+        if (creado != null) nuevaEn = creado
     }
 
     suspend fun leerDatos(elegido: Uri): ByteArray = withContext(Dispatchers.IO) {
@@ -234,6 +241,26 @@ private fun PantallaAbrir(motivo: String?, alAbrir: (SesionAndroid) -> Unit) {
         }
     }
 
+    fun crear(destino: Uri, caracteres: CharArray) {
+        nuevaEn = null
+        lanzar {
+            try {
+                val nombreNuevo = nombreDe(contexto, destino)
+                val base = crearKdbx(nombreNuevo?.substringBeforeLast('.') ?: "AirPass", caracteres)
+                // Guardar deriva la clave con Argon2, y eso tarda: fuera del hilo de la interfaz.
+                val datos = withContext(Dispatchers.IO) {
+                    guardarVerificado(base).also { escribirEnUri(contexto.contentResolver, destino, it) }
+                }
+                uri = destino
+                nombre = nombreNuevo
+                val codigo = caracteresRapido(contexto)?.let { DesbloqueoRapido.desde(caracteres, it) }
+                entrar(SesionAndroid(base, destino, nombreNuevo ?: "Base de datos", codigo, huellaDe(datos)))
+            } finally {
+                caracteres.fill('\u0000')
+            }
+        }
+    }
+
     fun abrirConHuella() {
         val elegido = uri ?: return
         if (estado != EstadoAccion.Reposo || Build.VERSION.SDK_INT < Build.VERSION_CODES.R) return
@@ -258,6 +285,7 @@ private fun PantallaAbrir(motivo: String?, alAbrir: (SesionAndroid) -> Unit) {
         error = error,
         alElegir = { elegir.launch(arrayOf("*/*")) },
         alAbrir = ::abrir,
+        alCrear = { crearDocumento.launch("AirPass.kdbx") },
         acciones = {
             if (huella && estado == EstadoAccion.Reposo) {
                 OutlinedButton(onClick = { abrirConHuella() }) {
@@ -268,6 +296,10 @@ private fun PantallaAbrir(motivo: String?, alAbrir: (SesionAndroid) -> Unit) {
             }
         },
     )
+
+    nuevaEn?.let { destino ->
+        DialogoNuevaBase(nombreDe(contexto, destino) ?: "el fichero elegido", alCrear = { crear(destino, it) }, alCancelar = { nuevaEn = null })
+    }
 }
 
 // Qué está editando el diálogo: una entrada existente, o una nueva dentro de `grupo`.
@@ -349,7 +381,8 @@ private fun PantallaEntradas(
         Column(modifier = Modifier.fillMaxSize()) {
             CabeceraBase(
                 titulo = sesion.nombre,
-                subtitulo = "${raiz.totalEntradas()} entradas" + if (sinGuardar) " · cambios sin guardar" else "",
+                subtitulo = (if (raiz.totalEntradas() == 1) "1 entrada" else "${raiz.totalEntradas()} entradas") +
+                if (sinGuardar) " · cambios sin guardar" else "",
                 aviso = aviso,
                 error = error,
                 estadoGuardar = estadoGuardar,

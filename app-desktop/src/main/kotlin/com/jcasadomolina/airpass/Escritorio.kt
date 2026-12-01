@@ -24,6 +24,7 @@ import com.jcasadomolina.airpass.core.Entrada
 import com.jcasadomolina.airpass.core.FicheroManipuladoException
 import com.jcasadomolina.airpass.core.Grupo
 import com.jcasadomolina.airpass.core.abrirKdbx
+import com.jcasadomolina.airpass.core.crearKdbx
 import com.jcasadomolina.airpass.core.fusionarSiCambio
 import com.jcasadomolina.airpass.core.huellaDe
 import com.jcasadomolina.airpass.core.anadirEntrada
@@ -135,12 +136,45 @@ private fun elegirFichero(): File? {
     return dialogo.file?.let { File(dialogo.directory, it) }
 }
 
+private fun elegirDestino(): File? {
+    val dialogo = FileDialog(null as Frame?, "Crear base de datos", FileDialog.SAVE)
+    dialogo.file = "AirPass.kdbx"
+    dialogo.isVisible = true
+    val nombre = dialogo.file ?: return null
+    return File(dialogo.directory, if (nombre.endsWith(".kdbx", ignoreCase = true)) nombre else "$nombre.kdbx")
+}
+
 @Composable
 private fun PantallaAbrir(motivo: String?, alAbrir: (BaseDeDatos, File, DesbloqueoRapido?, ByteArray) -> Unit) {
     var fichero by remember { mutableStateOf(UltimaBase.leer()) }
     var error by remember { mutableStateOf(motivo) }
     var estado by remember { mutableStateOf(EstadoAccion.Reposo) }
+    var nuevaEn by remember { mutableStateOf<File?>(null) }
     val ambito = rememberCoroutineScope()
+
+    fun crear(destino: File, caracteres: CharArray) {
+        nuevaEn = null
+        error = null
+        estado = EstadoAccion.Trabajando
+        ambito.launch {
+            try {
+                val base = crearKdbx(destino.nameWithoutExtension, caracteres)
+                // Guardar deriva la clave con Argon2, y eso tarda: fuera del hilo de la interfaz.
+                val datos = withContext(Dispatchers.IO) { guardarEnFichero(base, destino.toPath()) }
+                val codigo = UltimaBase.caracteresRapido()?.let { DesbloqueoRapido.desde(caracteres, it) }
+                fichero = destino
+                UltimaBase.recordar(destino)
+                estado = EstadoAccion.Hecho
+                delay(650)
+                alAbrir(base, destino, codigo, huellaDe(datos))
+            } catch (e: IOException) {
+                error = "No se ha podido crear el fichero. ${e.message.orEmpty()}"
+            } finally {
+                caracteres.fill('\u0000')
+                if (estado == EstadoAccion.Trabajando) estado = EstadoAccion.Reposo
+            }
+        }
+    }
 
     fun abrir(caracteres: CharArray) {
         val elegido = fichero ?: return
@@ -178,7 +212,12 @@ private fun PantallaAbrir(motivo: String?, alAbrir: (BaseDeDatos, File, Desbloqu
         error = error,
         alElegir = { elegirFichero()?.let { fichero = it; error = null } },
         alAbrir = ::abrir,
+        alCrear = { elegirDestino()?.let { nuevaEn = it } },
     )
+
+    nuevaEn?.let { destino ->
+        DialogoNuevaBase(destino.absolutePath, alCrear = { crear(destino, it) }, alCancelar = { nuevaEn = null })
+    }
 }
 
 // Qué está editando el diálogo: una entrada existente, o una nueva dentro de `grupo`.
@@ -270,7 +309,8 @@ private fun PantallaEntradas(
         Column(modifier = Modifier.fillMaxSize()) {
             CabeceraBase(
                 titulo = sesion.fichero.name,
-                subtitulo = "${raiz.totalEntradas()} entradas" + if (sinGuardar) " · cambios sin guardar" else "",
+                subtitulo = (if (raiz.totalEntradas() == 1) "1 entrada" else "${raiz.totalEntradas()} entradas") +
+                if (sinGuardar) " · cambios sin guardar" else "",
                 aviso = aviso,
                 error = error,
                 estadoGuardar = estadoGuardar,
