@@ -56,6 +56,26 @@ class FusionKdbxTest {
     }
 
     @Test
+    fun importarOtraBaseTraeSusEntradasPeroNoSuPapelera() {
+        val base = abrir(keepass)
+        val otra = crearKdbx("Antigua", "otra-clave-larga".toCharArray())
+        otra.anadirGrupo(otra.raiz, "Trabajo", "#1E88E5")
+        otra.anadirEntrada(otra.raiz.grupos.single { it.nombre == "Trabajo" }, DatosEntrada("Intranet", "ana"), "x".toCharArray())
+        otra.anadirEntrada(otra.raiz, DatosEntrada("Correo viejo", "ana"), "y".toCharArray())
+        otra.anadirEntrada(otra.raiz, DatosEntrada("Borrada", "ana"), "z".toCharArray())
+        otra.borrarEntrada(otra.raiz.entradas.single { it.texto("Title") == "Borrada" })
+
+        val resultado = base.fusionar(otra, importando = true)
+        assertEquals(2, resultado.nuevas)
+        val reabierta = reabrir(base)
+        assertNotNull(buscar(reabierta, "Correo viejo"))
+        assertEquals("Intranet", reabierta.raiz.grupos.single { it.nombre == "Trabajo" }.entradas.single().texto("Title"))
+        assertNull(buscar(reabierta, "Borrada"))
+        assertTrue(reabierta.raiz.grupos.none { it.nombre == "Papelera" })
+        assertNotNull(buscar(reabierta, "Entrada de prueba"))
+    }
+
+    @Test
     fun anadeLasEntradasNuevasDeLosDosLados() {
         for (nombre in listOf(keepass, keepassxc)) {
             val ordenador = abrir(nombre)

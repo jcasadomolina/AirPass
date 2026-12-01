@@ -118,13 +118,18 @@ private fun BaseDeDatos.fusionarEntrada(local: Element, ajena: Element, origen: 
  * está en `otra` se añade; si está en las dos, gana lo modificado más tarde y lo otro queda en el historial; si una se
  * movió de grupo después que la otra, se mueve también aquí. Los borrados de las dos (DeletedObjects) se suman y se
  * aplican, salvo a lo que se modificó después de borrarse. `otra` solo se lee. Devuelve un resumen de lo que cambió.
+ * Con `importando`, `otra` es una base distinta que se trae a esta: su papelera y lo que contiene no se copian.
  */
-fun BaseDeDatos.fusionar(otra: BaseDeDatos): ResultadoFusion {
+fun BaseDeDatos.fusionar(otra: BaseDeDatos, importando: Boolean = false): ResultadoFusion {
     check(abierta && otra.abierta) { "Las dos bases tienen que estar abiertas" }
     val root = checkNotNull(documento.documentElement.hijo("Root"))
     val raiz = checkNotNull(root.hijo("Group"))
     val rootAjeno = checkNotNull(otra.documento.documentElement.hijo("Root"))
     val raizAjena = checkNotNull(rootAjeno.hijo("Group"))
+    val papeleraAjena = otra.documento.documentElement.hijo("Meta")?.hijo("RecycleBinUUID")?.textContent
+    val grupoPapeleraAjena = if (importando) raizAjena.gruposDentro().firstOrNull { it.uuid() == papeleraAjena } else null
+    fun ignorado(elemento: Element) =
+        grupoPapeleraAjena != null && (elemento === grupoPapeleraAjena || elemento.estaDentroDe(grupoPapeleraAjena))
 
     val borradosLocales = root.hijo("DeletedObjects") ?: root.anadir("DeletedObjects")
     val borrados = HashMap<String, Instant>()
@@ -157,7 +162,7 @@ fun BaseDeDatos.fusionar(otra: BaseDeDatos): ResultadoFusion {
     var gruposNuevos = 0
     for (ajeno in raizAjena.gruposDentro()) {
         val uuid = ajeno.uuid() ?: continue
-        if (borradoDespues(uuid, ajeno.fecha("LastModificationTime"))) continue
+        if (ignorado(ajeno) || borradoDespues(uuid, ajeno.fecha("LastModificationTime"))) continue
         val padre = destino(ajeno)
         val local = grupos[uuid]
         if (local == null) {
@@ -190,7 +195,7 @@ fun BaseDeDatos.fusionar(otra: BaseDeDatos): ResultadoFusion {
     val ajenas = HashMap<String, Element>()
     raizAjena.indexar(HashMap(), ajenas)
     for ((uuid, ajena) in ajenas) {
-        if (borradoDespues(uuid, ajena.fecha("LastModificationTime"))) continue
+        if (ignorado(ajena) || borradoDespues(uuid, ajena.fecha("LastModificationTime"))) continue
         val padre = destino(ajena)
         val local = entradas[uuid]
         if (local == null) {
@@ -218,7 +223,6 @@ fun BaseDeDatos.fusionar(otra: BaseDeDatos): ResultadoFusion {
     }
 
     val metaLocal = documento.documentElement.hijo("Meta")
-    val papeleraAjena = otra.documento.documentElement.hijo("Meta")?.hijo("RecycleBinUUID")?.textContent
     val papeleraLocal = metaLocal?.hijo("RecycleBinUUID")
     if (metaLocal != null && papeleraAjena != null && papeleraAjena in grupos &&
         (papeleraLocal == null || papeleraLocal.textContent.isBlank() || papeleraLocal.textContent.trimEnd('=').all { it == 'A' })
