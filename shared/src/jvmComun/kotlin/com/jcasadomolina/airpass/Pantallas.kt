@@ -14,6 +14,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -37,13 +38,15 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.jcasadomolina.airpass.core.ResultadoFusion
+import com.jcasadomolina.airpass.core.estimarBits
 
 val ANCHO_MAXIMO = 440.dp
 
 /**
  * Pantalla de apertura común. El candado se cierra al llegar y se abre cuando `estado` pasa a Hecho. Cada plataforma
  * pone cómo se elige el fichero (`alElegir`) y cómo se abre: `alAbrir` recibe la contraseña, que debe borrar.
- * `acciones` añade botones debajo de «Abrir», como «Abrir con huella» en Android.
+ * `acciones` añade botones debajo de «Abrir», como «Abrir con huella» en Android. `alCrear` empieza a crear una
+ * base nueva: la plataforma pregunta dónde guardarla y después muestra DialogoNuevaBase.
  */
 @Composable
 fun PantallaApertura(
@@ -53,6 +56,7 @@ fun PantallaApertura(
     error: String?,
     alElegir: () -> Unit,
     alAbrir: (contrasena: CharArray) -> Unit,
+    alCrear: () -> Unit,
     acciones: @Composable ColumnScope.() -> Unit = {},
 ) {
     // shortcut: el campo de texto de Compose guarda la contraseña en un String, que no se
@@ -121,6 +125,7 @@ fun PantallaApertura(
             }
             BotonAccion("Abrir", estado, { abrir() }, habilitado = fichero != null, textoTrabajando = "Derivando la clave…")
             acciones()
+            TextButton(onClick = alCrear, enabled = !ocupado) { Text("Crear una base nueva") }
             AnimatedVisibility(visible = error != null) {
                 Text(
                     error.orEmpty(),
@@ -132,6 +137,68 @@ fun PantallaApertura(
             }
         }
     }
+}
+
+/**
+ * Diálogo para crear una base nueva en `destino`: pide la contraseña maestra dos veces y muestra su fuerza. Exige al
+ * menos 8 caracteres y que las dos coincidan, y avisa de que no se puede recuperar. Entrega la contraseña, que se
+ * debe borrar.
+ */
+@Composable
+fun DialogoNuevaBase(destino: String, alCrear: (CharArray) -> Unit, alCancelar: () -> Unit) {
+    // shortcut: como en la apertura, los campos de Compose guardan la contraseña en un String.
+    var contrasena by remember { mutableStateOf("") }
+    var repetida by remember { mutableStateOf("") }
+    val coinciden = contrasena == repetida
+    val valida = contrasena.length >= 8 && coinciden
+
+    fun crear() {
+        if (!valida) return
+        val caracteres = contrasena.toCharArray()
+        contrasena = ""
+        repetida = ""
+        alCrear(caracteres)
+    }
+
+    AlertDialog(
+        onDismissRequest = alCancelar,
+        title = { Text("Nueva base de datos") },
+        text = {
+            Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                Text("Se guardará en $destino.", style = MaterialTheme.typography.bodyMedium)
+                OutlinedTextField(
+                    value = contrasena,
+                    onValueChange = { contrasena = it },
+                    label = { Text("Contraseña maestra") },
+                    singleLine = true,
+                    supportingText = { if (contrasena.isNotEmpty() && contrasena.length < 8) Text("Al menos 8 caracteres.") },
+                    visualTransformation = PasswordVisualTransformation(),
+                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password),
+                    modifier = Modifier.fillMaxWidth(),
+                )
+                BarraFuerza(estimarBits(contrasena))
+                OutlinedTextField(
+                    value = repetida,
+                    onValueChange = { repetida = it },
+                    label = { Text("Repite la contraseña") },
+                    singleLine = true,
+                    isError = repetida.isNotEmpty() && !coinciden,
+                    supportingText = { if (repetida.isNotEmpty() && !coinciden) Text("No coincide.") },
+                    visualTransformation = PasswordVisualTransformation(),
+                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password, imeAction = ImeAction.Done),
+                    keyboardActions = KeyboardActions(onDone = { crear() }),
+                    modifier = Modifier.fillMaxWidth(),
+                )
+                Text(
+                    "Si la olvidas, nadie podrá recuperar la base: AirPass no la guarda en ningún sitio.",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
+        },
+        confirmButton = { TextButton(onClick = { crear() }, enabled = valida) { Text("Crear") } },
+        dismissButton = { TextButton(onClick = alCancelar) { Text("Cancelar") } },
+    )
 }
 
 /** Frase con lo que trajo una sincronización de otro dispositivo, o que no había nada nuevo. */

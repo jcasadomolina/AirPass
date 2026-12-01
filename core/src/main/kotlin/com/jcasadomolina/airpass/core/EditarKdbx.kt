@@ -22,7 +22,7 @@ internal fun leerFecha(texto: String?): Instant? {
     return runCatching { Instant.parse(texto) }.getOrNull()
 }
 
-private fun ahora(): String =
+internal fun ahora(): String =
     Base64.getEncoder().encodeToString(enteroLe(Instant.now().epochSecond + SEGUNDOS_DEL_ANO_1_A_1970))
 
 internal fun Element.anadir(nombre: String, texto: String? = null): Element {
@@ -87,7 +87,7 @@ private fun Element.marcarModificada() {
 }
 
 /** Añade a un elemento nuevo su UUID aleatorio, el icono y el bloque de fechas, todas con la hora actual. */
-private fun Element.anadirIdentidad(icono: String) {
+internal fun Element.anadirIdentidad(icono: String) {
     anadir("UUID", Base64.getEncoder().encodeToString(bytesAleatorios(16)))
     anadir("IconID", icono)
     val fechas = anadir("Times")
