@@ -78,6 +78,15 @@ class SincronizacionLocalTest {
     }
 
     @Test
+    fun siNadieEscuchaExplicaQuePasoConCadaDireccion() {
+        val puertoCerrado = java.net.ServerSocket(0).use { it.localPort }
+        val invitacion = InvitacionSync(listOf("127.0.0.1"), puertoCerrado, ByteArray(32))
+        val error = assertFailsWith<IOException> { abrir().sincronizarCon(invitacion) }
+        assertTrue("127.0.0.1:$puertoCerrado: rechaza la conexión" in error.message.orEmpty(), error.message)
+        assertEquals("el sistema no deja a AirPass usar la red local", causaDeFallo(java.net.SocketException("connect failed: EPERM (Operation not permitted)")))
+    }
+
+    @Test
     fun laInvitacionSoloAceptaRedLocalYUnaClaveCompleta() {
         val clave = "A".repeat(43)
         val buena = leerInvitacion("airpass://sync?v=1&h=8.8.8.8,192.168.1.20&p=47123&k=$clave")

@@ -1,6 +1,7 @@
 package com.jcasadomolina.airpass
 
 import android.content.Context
+import android.content.pm.PackageManager
 import android.net.Uri
 import android.os.Build
 import android.provider.OpenableColumns
@@ -65,6 +66,8 @@ import kotlinx.coroutines.withContext
 
 // En Android no hay rutas: el fichero se identifica por una Uri que da el selector del sistema.
 // `huella` es la del fichero tal como se leyó o escribió por última vez: si cambia, otro dispositivo lo tocó.
+private const val PERMISO_RED_LOCAL = "android.permission.ACCESS_LOCAL_NETWORK"
+
 private class SesionAndroid(
     val base: BaseDeDatos,
     val uri: Uri,
@@ -513,6 +516,22 @@ private fun PantallaEntradas(
             .addOnFailureListener { error = "No se puede usar el escáner de códigos: ${it.message.orEmpty()}" }
     }
 
+    // Desde Android 17 (API 37), sin este permiso el sistema bloquea las conexiones a la red local y el ordenador
+    // parece no existir. Se pide justo antes de usarlo, con la explicación del sistema.
+    val pedirRedLocal = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { concedido ->
+        if (concedido) {
+            escanearQr()
+        } else {
+            error = "Sin el permiso de dispositivos de la red local, AirPass no puede conectarse al ordenador. " +
+                "Puedes darlo en Ajustes → Aplicaciones → AirPass → Permisos."
+        }
+    }
+
+    fun escanearQrConPermiso() {
+        val falta = Build.VERSION.SDK_INT >= 37 && contexto.checkSelfPermission(PERMISO_RED_LOCAL) != PackageManager.PERMISSION_GRANTED
+        if (falta) pedirRedLocal.launch(PERMISO_RED_LOCAL) else escanearQr()
+    }
+
     Box(Modifier.fillMaxSize()) {
         Column(modifier = Modifier.fillMaxSize()) {
             CabeceraBase(
@@ -597,7 +616,7 @@ private fun PantallaEntradas(
                 alImportarCsv = { importarCsv() },
                 extras = {
                     TarjetaAcciones {
-                        FilaAccion("Sincronizar con el ordenador", "Escanea el código QR que muestra AirPass en el ordenador, en la misma Wi-Fi.") { escanearQr() }
+                        FilaAccion("Sincronizar con el ordenador", "Escanea el código QR que muestra AirPass en el ordenador, en la misma Wi-Fi.") { escanearQrConPermiso() }
                     }
                     if (biometria) {
                         TarjetaDesplegable(

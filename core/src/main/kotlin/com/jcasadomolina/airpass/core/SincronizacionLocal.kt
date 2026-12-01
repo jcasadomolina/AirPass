@@ -181,8 +181,25 @@ class ServidorSync(private val base: BaseDeDatos) : Closeable {
     }
 }
 
-/** Conecta con la primera dirección de la invitación que responda. */
+/**
+ * Traduce el fallo de una conexión a su causa probable, para que el usuario sepa dónde mirar: sin respuesta suele ser
+ * un cortafuegos o un router que aísla los dispositivos; rechazada, que nadie escucha en ese puerto; sin permiso, que
+ * el sistema no deja a la app usar la red local.
+ */
+internal fun causaDeFallo(error: IOException): String {
+    val mensaje = error.message.orEmpty()
+    return when {
+        error is java.net.SocketTimeoutException -> "no responde (cortafuegos del ordenador o router que aísla los dispositivos)"
+        "EPERM" in mensaje || "EACCES" in mensaje || "ermission" in mensaje -> "el sistema no deja a AirPass usar la red local"
+        "refused" in mensaje || "ECONNREFUSED" in mensaje -> "rechaza la conexión (el código ya no está activo en el ordenador)"
+        "unreachable" in mensaje || "ENETUNREACH" in mensaje || "EHOSTUNREACH" in mensaje -> "no se llega a esa red (¿otra Wi-Fi o datos móviles?)"
+        else -> mensaje.ifBlank { error.javaClass.simpleName }
+    }
+}
+
+/** Conecta con la primera dirección de la invitación que responda; si ninguna lo hace, explica qué pasó con cada una. */
 private fun conectar(invitacion: InvitacionSync): Socket {
+    val fallos = mutableListOf<String>()
     for (direccion in invitacion.direcciones) {
         val conexion = Socket()
         try {
@@ -190,9 +207,10 @@ private fun conectar(invitacion: InvitacionSync): Socket {
             return conexion
         } catch (e: IOException) {
             conexion.close()
+            fallos += "$direccion:${invitacion.puerto}: ${causaDeFallo(e)}"
         }
     }
-    throw IOException("No se encuentra el ordenador. Comprueba que los dos estáis en la misma red Wi-Fi.")
+    throw IOException("No se encuentra el ordenador. ${fallos.joinToString("; ")}.")
 }
 
 /**
