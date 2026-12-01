@@ -383,10 +383,7 @@ private fun PantallaEntradas(
                 if (sinGuardar) " · cambios sin guardar" else "",
                 aviso = aviso,
                 error = error,
-                estadoGuardar = estadoGuardar,
-                // Mientras se guarda no se edita: el documento se está leyendo en otro hilo.
-                puedeGuardar = sinGuardar && !guardando,
-                alGuardar = { guardar() },
+                ocupado = guardando,
                 alSincronizar = { guardar(soloSiHayCambios = true) },
                 alOpciones = { opciones = true },
                 alBloquear = alBloquear,
@@ -396,6 +393,10 @@ private fun PantallaEntradas(
                 raiz = raiz,
                 habilitado = !guardando,
                 alCambiar = { cambiado() },
+                estadoGuardar = estadoGuardar,
+                // Mientras se guarda no se edita: el documento se está leyendo en otro hilo.
+                puedeGuardar = sinGuardar && !guardando,
+                alGuardar = { guardar() },
                 alAbrirEntrada = { detalle = it },
                 alNuevaEntrada = { edicion = Edicion(null, it) },
                 modifier = Modifier.fillMaxSize(),
@@ -505,6 +506,10 @@ private fun PantallaEntradas(
                 cambiado()
             },
             alCerrar = { detalle = null },
+            alBorrar = {
+                detalle = null
+                paraBorrar = entrada
+            },
         )
     }
 }
