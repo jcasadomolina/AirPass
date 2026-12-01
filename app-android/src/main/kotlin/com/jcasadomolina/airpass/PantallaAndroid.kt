@@ -186,6 +186,8 @@ private fun PantallaAbrir(motivo: String?, alAbrir: (SesionAndroid) -> Unit) {
     val ambito = rememberCoroutineScope()
     var huella by remember(uri) { mutableStateOf(uri?.let { tieneHuella(contexto, it) } == true) }
     var nuevaEn by remember { mutableStateOf<Uri?>(null) }
+    // El asistente de servicios abierto: true para crear una base, false para elegir una; null, cerrado.
+    var asistente by remember { mutableStateOf<Boolean?>(null) }
 
     // El selector de documentos del sistema: AirPass solo recibe acceso al fichero elegido,
     // sin pedir permiso para leer todo el almacenamiento.
@@ -298,9 +300,9 @@ private fun PantallaAbrir(motivo: String?, alAbrir: (SesionAndroid) -> Unit) {
         ruta = uri?.let(::rutaLegible),
         estado = estado,
         error = error,
-        alElegir = { elegir.launch(arrayOf("*/*")) },
+        alElegir = { asistente = false },
         alAbrir = ::abrir,
-        alCrear = { crearDocumento.launch("AirPass.kdbx") },
+        alCrear = { asistente = true },
         acciones = {
             if (huella && estado == EstadoAccion.Reposo) {
                 OutlinedButton(onClick = { abrirConHuella() }) {
@@ -311,6 +313,19 @@ private fun PantallaAbrir(motivo: String?, alAbrir: (SesionAndroid) -> Unit) {
             }
         },
     )
+
+    asistente?.let { crearNueva ->
+        DialogoServicios(
+            titulo = if (crearNueva) "¿Dónde quieres crear la base?" else "¿Dónde está tu base?",
+            opciones = remember { opcionesServicios(contexto) },
+            alElegir = {
+                asistente = null
+                if (crearNueva) crearDocumento.launch("AirPass.kdbx") else elegir.launch(arrayOf("*/*"))
+            },
+            alInstalar = { instalarApp(contexto, it) },
+            alCancelar = { asistente = null },
+        )
+    }
 
     nuevaEn?.let { destino ->
         DialogoNuevaBase(nombreDe(contexto, destino) ?: "el fichero elegido", alCrear = { crear(destino, it) }, alCancelar = { nuevaEn = null })

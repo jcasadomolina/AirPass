@@ -134,16 +134,18 @@ fun Escritorio(pideSalir: Boolean, alSalir: () -> Unit, alCancelarSalida: () -> 
     }
 }
 
-private fun elegirFichero(titulo: String = "Elegir base de datos", filtro: String = "*.kdbx"): File? {
+private fun elegirFichero(titulo: String = "Elegir base de datos", filtro: String = "*.kdbx", directorio: File? = null): File? {
     val dialogo = FileDialog(null as Frame?, titulo, FileDialog.LOAD)
     dialogo.file = filtro
+    if (directorio != null) dialogo.directory = directorio.absolutePath
     dialogo.isVisible = true
     return dialogo.file?.let { File(dialogo.directory, it) }
 }
 
-private fun elegirDestino(titulo: String, nombre: String, extension: String = ".kdbx"): File? {
+private fun elegirDestino(titulo: String, nombre: String, extension: String = ".kdbx", directorio: File? = null): File? {
     val dialogo = FileDialog(null as Frame?, titulo, FileDialog.SAVE)
     dialogo.file = nombre
+    if (directorio != null) dialogo.directory = directorio.absolutePath
     dialogo.isVisible = true
     val nombre = dialogo.file ?: return null
     return File(dialogo.directory, if (nombre.endsWith(extension, ignoreCase = true)) nombre else "$nombre$extension")
@@ -155,6 +157,8 @@ private fun PantallaAbrir(motivo: String?, alAbrir: (BaseDeDatos, File, Desbloqu
     var error by remember { mutableStateOf(motivo) }
     var estado by remember { mutableStateOf(EstadoAccion.Reposo) }
     var nuevaEn by remember { mutableStateOf<File?>(null) }
+    // El asistente de servicios abierto: true para crear una base, false para elegir una; null, cerrado.
+    var asistente by remember { mutableStateOf<Boolean?>(null) }
     val ambito = rememberCoroutineScope()
 
     fun crear(destino: File, caracteres: CharArray) {
@@ -215,10 +219,31 @@ private fun PantallaAbrir(motivo: String?, alAbrir: (BaseDeDatos, File, Desbloqu
         ruta = fichero?.parent,
         estado = estado,
         error = error,
-        alElegir = { elegirFichero()?.let { fichero = it; error = null } },
+        alElegir = { asistente = false },
         alAbrir = ::abrir,
-        alCrear = { elegirDestino("Crear base de datos", "AirPass.kdbx")?.let { nuevaEn = it } },
+        alCrear = { asistente = true },
     )
+
+    asistente?.let { crearNueva ->
+        DialogoServicios(
+            titulo = if (crearNueva) "¿Dónde quieres crear la base?" else "¿Dónde está tu base?",
+            opciones = remember { opcionesServicios() },
+            alElegir = { servicio ->
+                asistente = null
+                val carpeta = carpetaDe(servicio)
+                if (crearNueva) {
+                    elegirDestino("Crear base de datos", "AirPass.kdbx", directorio = carpeta)?.let { nuevaEn = it }
+                } else {
+                    elegirFichero(directorio = carpeta)?.let {
+                        fichero = it
+                        error = null
+                    }
+                }
+            },
+            alInstalar = ::descargarApp,
+            alCancelar = { asistente = null },
+        )
+    }
 
     nuevaEn?.let { destino ->
         DialogoNuevaBase(destino.absolutePath, alCrear = { crear(destino, it) }, alCancelar = { nuevaEn = null })
