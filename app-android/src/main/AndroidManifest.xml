@@ -10,6 +10,13 @@
     <!-- allowBackup=false: Android no incluye los datos de AirPass en las copias de seguridad (SR-08).
          configChanges: girar la pantalla no destruye la actividad, así que la base de datos
          abierta, que solo vive en memoria, no se pierde. -->
+    <!-- Desde Android 11, para saber si están instaladas las apps de las nubes hay que declararlas. -->
+    <queries>
+        <package android:name="com.google.android.apps.docs" />
+        <package android:name="com.microsoft.skydrive" />
+        <package android:name="com.dropbox.android" />
+    </queries>
+
     <application
         android:allowBackup="false"
         android:icon="@mipmap/ic_launcher"

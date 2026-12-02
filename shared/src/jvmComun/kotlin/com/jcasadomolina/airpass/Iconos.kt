@@ -145,6 +145,28 @@ object Iconos {
         moveTo(13.5f, 11f)
         lineTo(13.5f, 16.5f)
     }
+    val Nube = icono("Nube") {
+        moveTo(7f, 18.5f)
+        lineTo(17.5f, 18.5f)
+        arcTo(3.8f, 3.8f, 0f, false, false, 17.9f, 10.9f)
+        arcTo(5.5f, 5.5f, 0f, false, false, 7.4f, 9.6f)
+        arcTo(4.5f, 4.5f, 0f, false, false, 7f, 18.5f)
+        close()
+    }
+    val Carpeta = icono("Carpeta") {
+        moveTo(3.5f, 7f)
+        lineTo(3.5f, 17.5f)
+        arcTo(1.5f, 1.5f, 0f, false, false, 5f, 19f)
+        lineTo(19f, 19f)
+        arcTo(1.5f, 1.5f, 0f, false, false, 20.5f, 17.5f)
+        lineTo(20.5f, 9.5f)
+        arcTo(1.5f, 1.5f, 0f, false, false, 19f, 8f)
+        lineTo(12f, 8f)
+        lineTo(10f, 5.5f)
+        lineTo(5f, 5.5f)
+        arcTo(1.5f, 1.5f, 0f, false, false, 3.5f, 7f)
+        close()
+    }
     val Check = icono("Check", grosor = 2.2f) {
         moveTo(5f, 12.5f)
         lineTo(10f, 17.5f)
