@@ -29,6 +29,7 @@ fun carpetaDe(servicio: Servicio): File? = when (servicio) {
     Servicio.DRIVE -> File.listRoots().flatMap { listOf(File(it, "Mi unidad"), File(it, "My Drive")) }.firstOrNull { it.isDirectory }
     Servicio.ONEDRIVE -> (System.getenv("OneDrive") ?: System.getenv("OneDriveConsumer"))?.let(::File)?.takeIf { it.isDirectory }
     Servicio.DROPBOX -> carpetaDropbox()
+    Servicio.WEBDAV -> null
     Servicio.DISPOSITIVO -> File(System.getProperty("user.home"), "Documents").takeIf { it.isDirectory } ?: File(System.getProperty("user.home"))
 }
 
@@ -36,6 +37,7 @@ fun carpetaDe(servicio: Servicio): File? = when (servicio) {
 fun opcionesServicios(): List<OpcionServicio> = Servicio.entries.map { servicio ->
     val carpeta = carpetaDe(servicio)
     when {
+        servicio == Servicio.WEBDAV -> OpcionServicio(servicio, "Tu propio servidor, solo por https", true)
         carpeta != null -> OpcionServicio(servicio, carpeta.absolutePath, true)
         else -> OpcionServicio(servicio, "No encuentro su carpeta: instala ${servicio.nombre} para ordenador", false)
     }

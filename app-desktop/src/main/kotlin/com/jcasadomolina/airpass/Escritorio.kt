@@ -1,5 +1,6 @@
 package com.jcasadomolina.airpass
 
+import com.jcasadomolina.airpass.core.AlmacenWebDav
 import com.jcasadomolina.airpass.core.AlmacenFichero
 import com.jcasadomolina.airpass.core.Destino
 import com.jcasadomolina.airpass.core.guardarEn
@@ -48,7 +49,7 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
 // `destinos` son los sitios donde se guarda la base, cada uno con la huella de lo último que AirPass leyó o escribió.
-private class Sesion(val base: BaseDeDatos, val fichero: File, var rapido: DesbloqueoRapido?, val destinos: MutableList<Destino>)
+private class Sesion(val base: BaseDeDatos, val nombre: String, var rapido: DesbloqueoRapido?, val destinos: MutableList<Destino>)
 
 // `pideSalir` llega a true cuando el usuario cierra la ventana. La aplicación no sale
 // hasta que se llama a `alSalir`, para poder avisar si hay cambios sin guardar.
@@ -66,6 +67,7 @@ fun Escritorio(pideSalir: Boolean, alSalir: () -> Unit, alCancelarSalida: () -> 
             fun cerrarSesion() {
                 Portapapeles.borrar()
                 sesion?.rapido?.olvidar()
+                sesion?.destinos?.forEach { (it.almacen as? AlmacenWebDav)?.servidor?.olvidar() }
                 sesion?.base?.borrarSecretos()
                 sesion = null
                 sinGuardar = false
@@ -93,9 +95,9 @@ fun Escritorio(pideSalir: Boolean, alSalir: () -> Unit, alCancelarSalida: () -> 
 
             val abierta = sesion
             if (abierta == null) {
-                PantallaAbrir(motivo = motivo, alAbrir = { base, fichero, rapido, huella ->
+                PantallaAbrir(motivo = motivo, alAbrir = { base, nombre, rapido, destino ->
                     motivo = null
-                    sesion = Sesion(base, fichero, rapido, mutableListOf(Destino(AlmacenFichero(fichero.toPath()), huella)))
+                    sesion = Sesion(base, nombre, rapido, mutableListOf(destino))
                 })
             } else if (bloqueada) {
                 PantallaDesbloqueoRapido(
@@ -151,54 +153,32 @@ private fun elegirDestino(titulo: String, nombre: String, extension: String = ".
     return File(dialogo.directory, if (nombre.endsWith(extension, ignoreCase = true)) nombre else "$nombre$extension")
 }
 
+/**
+ * Pantalla de apertura del escritorio. La base puede ser un fichero (también en la carpeta de Drive, OneDrive o
+ * Dropbox) o un fichero de un servidor WebDAV (`remoto`). Si la última fue de WebDAV, pide enseguida la contraseña del
+ * servidor, que nunca se guarda.
+ */
 @Composable
-private fun PantallaAbrir(motivo: String?, alAbrir: (BaseDeDatos, File, DesbloqueoRapido?, ByteArray) -> Unit) {
+private fun PantallaAbrir(motivo: String?, alAbrir: (BaseDeDatos, String, DesbloqueoRapido?, Destino) -> Unit) {
     var fichero by remember { mutableStateOf(UltimaBase.leer()) }
+    val recordadoWebDav = remember { if (fichero == null) UltimaBase.leerWebDav() else null }
+    var remoto by remember { mutableStateOf<AlmacenWebDav?>(null) }
     var error by remember { mutableStateOf(motivo) }
     var estado by remember { mutableStateOf(EstadoAccion.Reposo) }
     var nuevaEn by remember { mutableStateOf<File?>(null) }
+    var nuevaRemota by remember { mutableStateOf<AlmacenWebDav?>(null) }
     // El asistente de servicios abierto: true para crear una base, false para elegir una; null, cerrado.
     var asistente by remember { mutableStateOf<Boolean?>(null) }
+    // El diálogo de WebDAV abierto, con el mismo significado.
+    var webdav by remember { mutableStateOf(if (recordadoWebDav != null) false else null) }
     val ambito = rememberCoroutineScope()
 
-    fun crear(destino: File, caracteres: CharArray) {
-        nuevaEn = null
+    fun lanzar(caracteres: CharArray, accion: suspend () -> Unit) {
         error = null
         estado = EstadoAccion.Trabajando
         ambito.launch {
             try {
-                val base = crearKdbx(destino.nameWithoutExtension, caracteres)
-                // Guardar deriva la clave con Argon2, y eso tarda: fuera del hilo de la interfaz.
-                val datos = withContext(Dispatchers.IO) { guardarEnFichero(base, destino.toPath()) }
-                val codigo = UltimaBase.caracteresRapido()?.let { DesbloqueoRapido.desde(caracteres, it) }
-                fichero = destino
-                UltimaBase.recordar(destino)
-                estado = EstadoAccion.Hecho
-                delay(650)
-                alAbrir(base, destino, codigo, huellaDe(datos))
-            } catch (e: IOException) {
-                error = "No se ha podido crear el fichero. ${e.message.orEmpty()}"
-            } finally {
-                caracteres.fill('\u0000')
-                if (estado == EstadoAccion.Trabajando) estado = EstadoAccion.Reposo
-            }
-        }
-    }
-
-    fun abrir(caracteres: CharArray) {
-        val elegido = fichero ?: return
-        error = null
-        estado = EstadoAccion.Trabajando
-        ambito.launch {
-            try {
-                // La derivación de la clave tarda a propósito: fuera del hilo de la interfaz.
-                val datos = withContext(Dispatchers.IO) { elegido.readBytes() }
-                val base = withContext(Dispatchers.IO) { abrirKdbx(datos, caracteres) }
-                val codigo = UltimaBase.caracteresRapido()?.let { DesbloqueoRapido.desde(caracteres, it) }
-                UltimaBase.recordar(elegido)
-                estado = EstadoAccion.Hecho
-                delay(650)
-                alAbrir(base, elegido, codigo, huellaDe(datos))
+                accion()
             } catch (e: ClaveIncorrectaException) {
                 error = "La contraseña no es correcta o el fichero ha sido manipulado."
             } catch (e: FicheroManipuladoException) {
@@ -206,7 +186,7 @@ private fun PantallaAbrir(motivo: String?, alAbrir: (BaseDeDatos, File, Desbloqu
             } catch (e: IllegalArgumentException) {
                 error = "No se puede abrir el fichero. ${e.message}"
             } catch (e: IOException) {
-                error = "No se puede leer el fichero."
+                error = e.message ?: "No se puede leer el fichero."
             } finally {
                 caracteres.fill('\u0000')
                 if (estado == EstadoAccion.Trabajando) estado = EstadoAccion.Reposo
@@ -214,9 +194,65 @@ private fun PantallaAbrir(motivo: String?, alAbrir: (BaseDeDatos, File, Desbloqu
         }
     }
 
+    suspend fun entrar(base: BaseDeDatos, nombre: String, caracteres: CharArray, destino: Destino) {
+        val codigo = UltimaBase.caracteresRapido()?.let { DesbloqueoRapido.desde(caracteres, it) }
+        estado = EstadoAccion.Hecho
+        delay(650)
+        alAbrir(base, nombre, codigo, destino)
+    }
+
+    fun crear(destino: File, caracteres: CharArray) {
+        nuevaEn = null
+        lanzar(caracteres) {
+            val base = crearKdbx(destino.nameWithoutExtension, caracteres)
+            // Guardar deriva la clave con Argon2, y eso tarda: fuera del hilo de la interfaz.
+            val datos = withContext(Dispatchers.IO) { guardarEnFichero(base, destino.toPath()) }
+            fichero = destino
+            UltimaBase.recordar(destino)
+            entrar(base, destino.name, caracteres, Destino(AlmacenFichero(destino.toPath()), huellaDe(datos)))
+        }
+    }
+
+    fun crearRemota(almacen: AlmacenWebDav, caracteres: CharArray) {
+        nuevaRemota = null
+        lanzar(caracteres) {
+            val base = crearKdbx(almacen.nombre.removeSuffix(".kdbx"), caracteres)
+            val destino = Destino(almacen, null)
+            withContext(Dispatchers.IO) { base.guardarEn(listOf(destino), escribirSiempre = true) }
+            remoto = almacen
+            UltimaBase.recordarWebDav(almacen.datos())
+            entrar(base, almacen.nombre, caracteres, destino)
+        }
+    }
+
+    fun abrir(caracteres: CharArray) {
+        val enServidor = remoto
+        val elegido = fichero
+        if (enServidor == null && elegido == null) {
+            caracteres.fill('\u0000')
+            if (recordadoWebDav != null) webdav = false
+            return
+        }
+        lanzar(caracteres) {
+            // La derivación de la clave tarda a propósito: fuera del hilo de la interfaz.
+            val datos = withContext(Dispatchers.IO) {
+                enServidor?.let { it.leer() ?: throw IOException("El fichero ya no está en el servidor.") } ?: checkNotNull(elegido).readBytes()
+            }
+            val base = withContext(Dispatchers.IO) { abrirKdbx(datos, caracteres) }
+            if (enServidor != null) {
+                UltimaBase.recordarWebDav(enServidor.datos())
+                entrar(base, enServidor.nombre, caracteres, Destino(enServidor, huellaDe(datos)))
+            } else {
+                val local = checkNotNull(elegido)
+                UltimaBase.recordar(local)
+                entrar(base, local.name, caracteres, Destino(AlmacenFichero(local.toPath()), huellaDe(datos)))
+            }
+        }
+    }
+
     PantallaApertura(
-        fichero = fichero?.name,
-        ruta = fichero?.parent,
+        fichero = remoto?.nombre ?: fichero?.name ?: recordadoWebDav?.fichero,
+        ruta = remoto?.descripcion ?: fichero?.parent ?: recordadoWebDav?.carpeta,
         estado = estado,
         error = error,
         alElegir = { asistente = false },
@@ -231,11 +267,13 @@ private fun PantallaAbrir(motivo: String?, alAbrir: (BaseDeDatos, File, Desbloqu
             alElegir = { servicio ->
                 asistente = null
                 val carpeta = carpetaDe(servicio)
-                if (crearNueva) {
-                    elegirDestino("Crear base de datos", "AirPass.kdbx", directorio = carpeta)?.let { nuevaEn = it }
-                } else {
-                    elegirFichero(directorio = carpeta)?.let {
+                when {
+                    servicio == Servicio.WEBDAV -> webdav = crearNueva
+                    crearNueva -> elegirDestino("Crear base de datos", "AirPass.kdbx", directorio = carpeta)?.let { nuevaEn = it }
+                    else -> elegirFichero(directorio = carpeta)?.let {
                         fichero = it
+                        remoto?.servidor?.olvidar()
+                        remoto = null
                         error = null
                     }
                 }
@@ -245,8 +283,32 @@ private fun PantallaAbrir(motivo: String?, alAbrir: (BaseDeDatos, File, Desbloqu
         )
     }
 
+    webdav?.let { crearNueva ->
+        DialogoWebDav(
+            crear = crearNueva,
+            inicial = if (crearNueva) null else recordadoWebDav,
+            alElegir = { almacen ->
+                webdav = null
+                error = null
+                if (crearNueva) {
+                    nuevaRemota = almacen
+                } else {
+                    remoto = almacen
+                    fichero = null
+                }
+            },
+            alCancelar = { webdav = null },
+        )
+    }
+
     nuevaEn?.let { destino ->
         DialogoNuevaBase(destino.absolutePath, alCrear = { crear(destino, it) }, alCancelar = { nuevaEn = null })
+    }
+    nuevaRemota?.let { almacen ->
+        DialogoNuevaBase(almacen.descripcion, alCrear = { crearRemota(almacen, it) }, alCancelar = {
+            almacen.servidor.olvidar()
+            nuevaRemota = null
+        })
     }
 }
 
@@ -384,7 +446,7 @@ private fun PantallaEntradas(
                 if (resultado?.sinCambios == false) version++
                 if (escrito) alGuardar()
                 val traido = resumenSincronizacion(resultado)
-                aviso = (antes?.let { "$it " } ?: "") + if (escrito) "Cambios guardados en ${sesion.fichero.name}. " + traido else traido
+                aviso = (antes?.let { "$it " } ?: "") + if (escrito) "Cambios guardados en ${sesion.nombre}. " + traido else traido
                 estadoGuardar = EstadoAccion.Hecho
             } catch (e: ClaveIncorrectaException) {
                 error = "El fichero se ha cambiado con otra contraseña desde otro dispositivo. No se ha guardado, para no " +
@@ -404,7 +466,7 @@ private fun PantallaEntradas(
     Box(Modifier.fillMaxSize()) {
         Column(modifier = Modifier.fillMaxSize()) {
             CabeceraBase(
-                titulo = sesion.fichero.name,
+                titulo = sesion.nombre,
                 subtitulo = (if (raiz.totalEntradas() == 1) "1 entrada" else "${raiz.totalEntradas()} entradas") +
                 if (sinGuardar) " · cambios sin guardar" else "",
                 aviso = aviso,

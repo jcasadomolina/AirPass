@@ -1,5 +1,6 @@
 package com.jcasadomolina.airpass
 
+import com.jcasadomolina.airpass.core.AlmacenWebDav
 import com.jcasadomolina.airpass.core.Destino
 import com.jcasadomolina.airpass.core.guardarEn
 import android.content.Context
@@ -71,7 +72,8 @@ private const val PERMISO_RED_LOCAL = "android.permission.ACCESS_LOCAL_NETWORK"
 
 private class SesionAndroid(
     val base: BaseDeDatos,
-    val uri: Uri,
+    // null si la base está en un servidor WebDAV.
+    val uri: Uri?,
     val nombre: String,
     var rapido: DesbloqueoRapido?,
     val destinos: MutableList<Destino>,
@@ -93,6 +95,7 @@ fun PantallaAndroid() {
 
             fun cerrar() {
                 sesion?.rapido?.olvidar()
+                sesion?.destinos?.forEach { (it.almacen as? AlmacenWebDav)?.servidor?.olvidar() }
                 sesion?.base?.borrarSecretos()
                 sesion = null
                 sinGuardar = false
@@ -181,6 +184,11 @@ private fun PantallaAbrir(motivo: String?, alAbrir: (SesionAndroid) -> Unit) {
     val contexto = LocalContext.current
     var uri by remember { mutableStateOf(leerUltimaBase(contexto)) }
     var nombre by remember { mutableStateOf(uri?.let { nombreDe(contexto, it) }) }
+    val recordadoWebDav = remember { if (uri == null) leerWebDav(contexto) else null }
+    var remoto by remember { mutableStateOf<AlmacenWebDav?>(null) }
+    var nuevaRemota by remember { mutableStateOf<AlmacenWebDav?>(null) }
+    // El diálogo de WebDAV abierto: true para crear una base, false para elegir una; null, cerrado.
+    var webdav by remember { mutableStateOf(if (recordadoWebDav != null) false else null) }
     var error by remember { mutableStateOf(motivo) }
     var estado by remember { mutableStateOf(EstadoAccion.Reposo) }
     val ambito = rememberCoroutineScope()
@@ -195,6 +203,8 @@ private fun PantallaAbrir(motivo: String?, alAbrir: (SesionAndroid) -> Unit) {
         if (elegido != null) {
             uri = elegido
             nombre = nombreDe(contexto, elegido)
+            remoto?.servidor?.olvidar()
+            remoto = null
             error = null
         }
     }
@@ -224,7 +234,7 @@ private fun PantallaAbrir(motivo: String?, alAbrir: (SesionAndroid) -> Unit) {
             } catch (e: IllegalArgumentException) {
                 error = "No se puede abrir el fichero. ${e.message}"
             } catch (e: IOException) {
-                error = "No se puede leer el fichero."
+                error = e.message ?: "No se puede leer el fichero."
             } catch (e: GeneralSecurityException) {
                 olvidarHuella(contexto)
                 huella = false
@@ -237,21 +247,37 @@ private fun PantallaAbrir(motivo: String?, alAbrir: (SesionAndroid) -> Unit) {
     }
 
     suspend fun entrar(sesion: SesionAndroid) {
-        recordarUltimaBase(contexto, sesion.uri)
+        val enDocumento = sesion.uri
+        if (enDocumento != null) recordarUltimaBase(contexto, enDocumento)
+        (sesion.destinos.first().almacen as? AlmacenWebDav)?.let { recordarWebDav(contexto, it.datos()) }
         estado = EstadoAccion.Hecho
         delay(650)
         alAbrir(sesion)
     }
 
     fun abrir(caracteres: CharArray) {
-        val elegido = uri ?: return
+        val enServidor = remoto
+        val elegido = uri
+        if (enServidor == null && elegido == null) {
+            caracteres.fill('\u0000')
+            if (recordadoWebDav != null) webdav = false
+            return
+        }
         lanzar {
             try {
                 // La derivación de la clave tarda a propósito: fuera del hilo de la interfaz.
-                val datos = leerDatos(elegido)
+                val datos = if (enServidor != null) {
+                    withContext(Dispatchers.IO) { enServidor.leer() } ?: throw IOException("El fichero ya no está en el servidor.")
+                } else {
+                    leerDatos(checkNotNull(elegido))
+                }
                 val base = withContext(Dispatchers.IO) { abrirKdbx(datos, caracteres) }
                 val codigo = caracteresRapido(contexto)?.let { DesbloqueoRapido.desde(caracteres, it) }
-                entrar(SesionAndroid(base, elegido, nombre ?: "Base de datos", codigo, sitios(elegido, datos)))
+                if (enServidor != null) {
+                    entrar(SesionAndroid(base, null, enServidor.nombre, codigo, mutableListOf(Destino(enServidor, huellaDe(datos)))))
+                } else {
+                    entrar(SesionAndroid(base, elegido, nombre ?: "Base de datos", codigo, sitios(checkNotNull(elegido), datos)))
+                }
             } finally {
                 caracteres.fill('\u0000')
             }
@@ -278,6 +304,23 @@ private fun PantallaAbrir(motivo: String?, alAbrir: (SesionAndroid) -> Unit) {
         }
     }
 
+    fun crearRemota(almacen: AlmacenWebDav, caracteres: CharArray) {
+        nuevaRemota = null
+        lanzar {
+            try {
+                val base = crearKdbx(almacen.nombre.removeSuffix(".kdbx"), caracteres)
+                val destino = Destino(almacen, null)
+                // Guardar deriva la clave con Argon2, y eso tarda: fuera del hilo de la interfaz.
+                withContext(Dispatchers.IO) { base.guardarEn(listOf(destino), escribirSiempre = true) }
+                remoto = almacen
+                val codigo = caracteresRapido(contexto)?.let { DesbloqueoRapido.desde(caracteres, it) }
+                entrar(SesionAndroid(base, null, almacen.nombre, codigo, mutableListOf(destino)))
+            } finally {
+                caracteres.fill('\u0000')
+            }
+        }
+    }
+
     fun abrirConHuella() {
         val elegido = uri ?: return
         if (estado != EstadoAccion.Reposo || Build.VERSION.SDK_INT < Build.VERSION_CODES.R) return
@@ -296,15 +339,15 @@ private fun PantallaAbrir(motivo: String?, alAbrir: (SesionAndroid) -> Unit) {
     }
 
     PantallaApertura(
-        fichero = nombre ?: uri?.let { "Base de datos" },
-        ruta = uri?.let(::rutaLegible),
+        fichero = remoto?.nombre ?: nombre ?: uri?.let { "Base de datos" } ?: recordadoWebDav?.fichero,
+        ruta = remoto?.descripcion ?: uri?.let(::rutaLegible) ?: recordadoWebDav?.carpeta,
         estado = estado,
         error = error,
         alElegir = { asistente = false },
         alAbrir = ::abrir,
         alCrear = { asistente = true },
         acciones = {
-            if (huella && estado == EstadoAccion.Reposo) {
+            if (huella && remoto == null && estado == EstadoAccion.Reposo) {
                 OutlinedButton(onClick = { abrirConHuella() }) {
                     Icon(Iconos.Huella, contentDescription = null, modifier = Modifier.size(20.dp))
                     Spacer(Modifier.width(8.dp))
@@ -318,17 +361,46 @@ private fun PantallaAbrir(motivo: String?, alAbrir: (SesionAndroid) -> Unit) {
         DialogoServicios(
             titulo = if (crearNueva) "¿Dónde quieres crear la base?" else "¿Dónde está tu base?",
             opciones = remember { opcionesServicios(contexto) },
-            alElegir = {
+            alElegir = { servicio ->
                 asistente = null
-                if (crearNueva) crearDocumento.launch("AirPass.kdbx") else elegir.launch(arrayOf("*/*"))
+                when {
+                    servicio == Servicio.WEBDAV -> webdav = crearNueva
+                    crearNueva -> crearDocumento.launch("AirPass.kdbx")
+                    else -> elegir.launch(arrayOf("*/*"))
+                }
             },
             alInstalar = { instalarApp(contexto, it) },
             alCancelar = { asistente = null },
         )
     }
 
+    webdav?.let { crearNueva ->
+        DialogoWebDav(
+            crear = crearNueva,
+            inicial = if (crearNueva) null else recordadoWebDav,
+            alElegir = { almacen ->
+                webdav = null
+                error = null
+                if (crearNueva) {
+                    nuevaRemota = almacen
+                } else {
+                    remoto = almacen
+                    uri = null
+                    nombre = null
+                }
+            },
+            alCancelar = { webdav = null },
+        )
+    }
+
     nuevaEn?.let { destino ->
         DialogoNuevaBase(nombreDe(contexto, destino) ?: "el fichero elegido", alCrear = { crear(destino, it) }, alCancelar = { nuevaEn = null })
+    }
+    nuevaRemota?.let { almacen ->
+        DialogoNuevaBase(almacen.descripcion, alCrear = { crearRemota(almacen, it) }, alCancelar = {
+            almacen.servidor.olvidar()
+            nuevaRemota = null
+        })
     }
 }
 
@@ -351,7 +423,7 @@ private fun PantallaEntradas(
     val raiz = remember(sesion, version) { base.raiz }
     var detalle by remember { mutableStateOf<Entrada?>(null) }
     val biometria = remember { biometriaDisponible(contexto) }
-    var huella by remember { mutableStateOf(tieneHuella(contexto, sesion.uri)) }
+    var huella by remember { mutableStateOf(sesion.uri?.let { tieneHuella(contexto, it) } == true) }
     var opciones by remember { mutableStateOf(false) }
     var importando by remember { mutableStateOf<Pair<String, ByteArray>?>(null) }
     var rapido by remember { mutableStateOf(sesion.rapido) }
@@ -637,7 +709,7 @@ private fun PantallaEntradas(
                     TarjetaAcciones {
                         FilaAccion("Sincronizar con el ordenador", "Escanea el código QR que muestra AirPass en el ordenador, en la misma Wi-Fi.") { escanearQrConPermiso() }
                     }
-                    if (biometria) {
+                    if (biometria && sesion.uri != null) {
                         TarjetaDesplegable(
                             titulo = "Desbloqueo con huella",
                             desplegada = huella,
@@ -649,7 +721,7 @@ private fun PantallaEntradas(
                                     ambito.launch {
                                         val compuesta = base.copiaClaveCompuesta()
                                         try {
-                                            huella = runCatching { guardarHuella(contexto, sesion.uri, compuesta) }.getOrDefault(false)
+                                            huella = runCatching { sesion.uri?.let { guardarHuella(contexto, it, compuesta) } ?: false }.getOrDefault(false)
                                         } finally {
                                             compuesta.fill(0)
                                         }

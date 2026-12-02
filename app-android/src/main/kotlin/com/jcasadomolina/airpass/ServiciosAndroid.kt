@@ -28,6 +28,7 @@ private fun instalada(contexto: Context, paquete: String): Boolean =
 fun opcionesServicios(contexto: Context): List<OpcionServicio> = Servicio.entries.map { servicio ->
     val paquete = PAQUETES[servicio]
     when {
+        servicio == Servicio.WEBDAV -> OpcionServicio(servicio, "Tu propio servidor, solo por https", true)
         paquete == null -> OpcionServicio(servicio, "La memoria del teléfono u otra app de ficheros", true)
         instalada(contexto, paquete) -> OpcionServicio(servicio, "En el selector, elige «${servicio.nombre}» en el menú ☰", true)
         else -> OpcionServicio(servicio, "Su app no está instalada en este móvil", false)

@@ -27,6 +27,7 @@ enum class Servicio(val nombre: String) {
     DRIVE("Google Drive"),
     ONEDRIVE("OneDrive"),
     DROPBOX("Dropbox"),
+    WEBDAV("Nextcloud u otro WebDAV"),
     DISPOSITIVO("Este dispositivo"),
 }
 
@@ -69,7 +70,7 @@ fun DialogoServicios(
                             Modifier.size(40.dp).clip(MaterialTheme.shapes.small).background(MaterialTheme.colorScheme.surfaceVariant),
                             contentAlignment = Alignment.Center,
                         ) {
-                            Icon(if (opcion.servicio == Servicio.DISPOSITIVO) Iconos.Carpeta else Iconos.Nube, contentDescription = null)
+                            Icon(if (opcion.servicio == Servicio.DISPOSITIVO) Iconos.Carpeta else Iconos.Nube, contentDescription = null, tint = MaterialTheme.colorScheme.onSurface)
                         }
                         Column(Modifier.weight(1f)) {
                             Text(

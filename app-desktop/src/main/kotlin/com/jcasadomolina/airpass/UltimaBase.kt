@@ -10,6 +10,7 @@ import java.util.prefs.Preferences
 object UltimaBase {
     private const val CLAVE = "ultimaBase"
     private const val CLAVE_RAPIDO = "caracteresRapido"
+    private const val CLAVE_WEBDAV = "ultimaWebDav"
     private val preferencias = Preferences.userRoot().node("com/jcasadomolina/airpass")
 
     /** Devuelve la última base abierta, o null si no hay ninguna o el fichero ya no existe. */
@@ -18,6 +19,18 @@ object UltimaBase {
     /** Guarda la ruta absoluta del fichero que se acaba de abrir. */
     fun recordar(fichero: File) {
         preferencias.put(CLAVE, fichero.absolutePath)
+        preferencias.remove(CLAVE_WEBDAV)
+        preferencias.flush()
+    }
+
+    /** La última base, si estaba en un servidor WebDAV: carpeta, usuario y fichero. La contraseña nunca se guarda. */
+    fun leerWebDav(): DatosWebDav? =
+        preferencias.get(CLAVE_WEBDAV, null)?.split('\n')?.takeIf { it.size == 3 }?.let { DatosWebDav(it[0], it[1], it[2]) }
+
+    /** Recuerda que la última base está en un servidor WebDAV, en lugar de un fichero. */
+    fun recordarWebDav(datos: DatosWebDav) {
+        preferencias.put(CLAVE_WEBDAV, listOf(datos.carpeta, datos.usuario, datos.fichero).joinToString("\n"))
+        preferencias.remove(CLAVE)
         preferencias.flush()
     }
 
