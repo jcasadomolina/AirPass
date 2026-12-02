@@ -43,7 +43,7 @@ import com.jcasadomolina.airpass.core.estimarBits
 val ANCHO_MAXIMO = 440.dp
 
 /**
- * Pantalla de apertura común. El candado se cierra al llegar y se abre cuando `estado` pasa a Hecho. Cada plataforma
+ * Pantalla de apertura común. El logo da un salto cuando `estado` pasa a Hecho. Cada plataforma
  * pone cómo se elige el fichero (`alElegir`) y cómo se abre: `alAbrir` recibe la contraseña, que debe borrar.
  * `acciones` añade botones debajo de «Abrir», como «Abrir con huella» en Android. `alCrear` empieza a crear una
  * base nueva: la plataforma pregunta dónde guardarla y después muestra DialogoNuevaBase.
@@ -62,8 +62,6 @@ fun PantallaApertura(
     // shortcut: el campo de texto de Compose guarda la contraseña en un String, que no se
     // puede borrar de la memoria; sustituirlo por un campo propio al endurecer SR-06.
     var contrasena by remember { mutableStateOf("") }
-    var llegada by remember { mutableStateOf(true) }
-    LaunchedEffect(Unit) { llegada = false }
     val ocupado = estado != EstadoAccion.Reposo
 
     fun abrir() {
@@ -79,7 +77,7 @@ fun PantallaApertura(
             verticalArrangement = Arrangement.spacedBy(18.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
-            CandadoAnimado(abierto = llegada || estado == EstadoAccion.Hecho)
+            LogoAirPass(abierto = estado == EstadoAccion.Hecho)
             Text("AirPass", style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.SemiBold)
             Surface(
                 shape = MaterialTheme.shapes.extraLarge,

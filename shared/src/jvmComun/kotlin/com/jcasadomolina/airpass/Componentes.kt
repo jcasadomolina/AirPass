@@ -1,5 +1,6 @@
 package com.jcasadomolina.airpass
 
+import androidx.compose.ui.graphics.drawscope.clipPath
 import androidx.compose.animation.animateContentSize
 import androidx.compose.animation.expandHorizontally
 import androidx.compose.animation.shrinkHorizontally
@@ -205,6 +206,33 @@ fun CandadoAnimado(abierto: Boolean, modifier: Modifier = Modifier, tamano: Dp =
                 drawPath(arco, color, style = trazo)
             }
         }
+    }
+}
+
+/**
+ * Logo de AirPass: un ojo de cerradura hecho de un círculo verde y un trapecio, con el cruce en verde claro. El
+ * trapecio toma el color del texto para verse en el tema claro y en el oscuro. Al abrir da un pequeño salto con muelle.
+ */
+@Composable
+fun LogoAirPass(abierto: Boolean = false, modifier: Modifier = Modifier, tamano: Dp = 64.dp) {
+    val salto by animateFloatAsState(
+        targetValue = if (abierto) 1.12f else 1f,
+        animationSpec = spring(dampingRatio = Spring.DampingRatioMediumBouncy, stiffness = Spring.StiffnessLow),
+    )
+    val trapecioColor = MaterialTheme.colorScheme.onBackground
+    Canvas(modifier.size(tamano).graphicsLayer { scaleX = salto; scaleY = salto }) {
+        val u = size.minDimension / 100f
+        val circulo = Path().apply { addOval(androidx.compose.ui.geometry.Rect(Offset(50f * u, 40f * u), 22f * u)) }
+        val trapecio = Path().apply {
+            moveTo(37f * u, 48f * u)
+            lineTo(63f * u, 48f * u)
+            lineTo(70f * u, 88f * u)
+            lineTo(30f * u, 88f * u)
+            close()
+        }
+        drawPath(circulo, Color(0xFF1F9D5C))
+        drawPath(trapecio, trapecioColor)
+        clipPath(circulo) { drawPath(trapecio, Color(0xFF34C27A)) }
     }
 }
 

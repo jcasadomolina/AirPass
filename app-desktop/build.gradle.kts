@@ -27,6 +27,9 @@ compose.desktop {
             targetFormats(TargetFormat.Dmg, TargetFormat.Msi, TargetFormat.Deb)
             packageName = "com.jcasadomolina.airpass"
             packageVersion = "1.0.0"
+            windows {
+                iconFile.set(project.file("icono/airpass.ico"))
+            }
         }
     }
 }
