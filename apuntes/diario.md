@@ -228,3 +228,101 @@ El código y los tests los escribió el asistente y me los explicó.
 
 **Para repasar**
 - Releer `GuardarKdbx.kt` con el tema 18 delante, comparándolo paso a paso con `ContenidoKdbx.kt`: es el mismo camino al revés.
+
+## Sesión 10 · 2026-11-13/14: editar entradas
+
+**Qué se hizo**
+1. Comprobé a mano que KeePass 2.62 abre los ficheros de la ida y vuelta de la sesión 9.
+2. Añadir, modificar y borrar entradas, con historial, papelera y `DeletedObjects` → [tema 19](temas/19-editar-y-guardar-sin-romper.md).
+3. `BaseDeDatos` conserva la clave compuesta: guardar ya no pide la contraseña.
+4. Guardado atómico (`SR-10`): verificar, temporal, *fsync* y renombrado.
+5. Vista de detalle de una entrada con fechas y menú para copiar o mostrar la contraseña.
+6. Contraseña obligatoria al editar, con un generador aleatorio sin sesgo de módulo → [tema 20](temas/20-contrasenas-aleatorias-y-entropia.md).
+7. Primer intento de bloqueo automático: no funcionó en la app y quedó aparcado.
+
+El código y los tests los escribió el asistente y me los explicó. La vista de detalle y la contraseña obligatoria fueron petición mía.
+
+**Lo que aprendí**
+- Un renombrado solo es atómico dentro del mismo volumen.
+- Los valores esperados de un test se calculan con una herramienta, no de cabeza.
+
+## Sesión 11 · 2026-11-15: AirPass llega a Android
+
+**Qué se hizo**
+1. El núcleo en el emulador con un test instrumentado: falló el XML y el ChaCha20 del sistema → [tema 21](temas/21-el-mismo-codigo-en-android.md).
+2. Primera pantalla de Android con el selector de documentos, FLAG_SECURE y portapapeles sensible.
+3. Editar y guardar en Android escribiendo en una Uri, con verificación y vuelta atrás.
+4. Recordar la última base abierta en las dos apps.
+
+El código lo escribió el asistente. Probé las pantallas y pedí recordar la última base.
+
+**Lo que aprendí**
+- Probar en la JVM del ordenador no prueba Android.
+- Para un formato de fichero, la misma implementación criptográfica en todas partes.
+
+## Sesión 12 · 2026-11-16/17: grupos, generador y desbloqueo rápido
+
+**Qué se hizo**
+1. Grupos con color y subgrupos; la interfaz común pasa a `shared/jvmComun` → [tema 26](temas/26-una-interfaz-para-dos-plataformas.md).
+2. URL, notas y etiquetas; un campo protegido por el fichero sigue protegido al editarlo.
+3. Generador configurable con bits de entropía y fecha del cambio de contraseña.
+4. Volver a la versión anterior de una entrada, con posibilidad de deshacer.
+5. Desbloqueo rápido con un intento y caducidad → [tema 22](temas/22-desbloquear-sin-la-contrasena.md).
+
+Las funcionalidades las pedí yo (lista del 15 de noviembre); el código y los tests son del asistente.
+
+**Lo que aprendí**
+- Las etiquetas de entrada ya existen en KDBX 4.0: no hace falta 4.1.
+- Unos pocos caracteres no protegen nada por sí mismos: la seguridad está en las reglas de uso.
+
+## Sesión 13 · 2026-11-24/25: huella y diseño
+
+**Qué se hizo**
+1. Desbloqueo con huella con el Android Keystore.
+2. Diseño completo a partir de mis vídeos de referencia: tema claro y oscuro, iconos propios, animaciones.
+3. Pantalla de Opciones, edición como pantalla propia y generador desplegable.
+
+Elegí el estilo y las referencias; el asistente diseñó y programó. Probé en el emulador.
+
+**Lo que aprendí**
+- La clave de la huella nunca sale del hardware seguro.
+- No hay que filtrar la salida de Gradle solo por `e:`: ocultó un fallo y se instaló un APK viejo.
+
+## Sesión 14 · 2026-11-30/12-01: sincronización
+
+**Qué se hizo**
+1. Fusión de dos versiones de una base con las reglas de KeePass → [tema 23](temas/23-fusionar-dos-versiones.md).
+2. Sincronizar al guardar comprobando la huella del fichero; con Google Drive para ordenador funciona entre mi móvil y mi PC.
+3. Crear una base nueva, importar y exportar KDBX y CSV.
+4. Sincronizar por QR en la red local → [tema 24](temas/24-un-canal-seguro-en-la-red-local.md). Falló con mi móvil real por el permiso de red local de Android 17, y se arregló.
+5. Botones flotantes y barra de acciones en el detalle.
+
+Decidí el plan de sincronización, que el ordenador muestre el QR y el móvil lo escanee, y el estilo de los botones flotantes. El código es del asistente.
+
+**Lo que aprendí**
+- Sincronizar es fusionar, no copiar el fichero más nuevo.
+- Un test que usa 127.0.0.1 no prueba la red real.
+
+## Sesión 15 · 2026-12-01/02: servicios en la nube, bloqueo automático y logo
+
+**Qué se hizo**
+1. Guardar la base en varios sitios a la vez, que convergen al guardar.
+2. Asistente «¿Dónde está tu base?»: Drive, OneDrive, Dropbox, Nextcloud/WebDAV o el dispositivo.
+3. WebDAV con solo HTTPS, ETag e `If-Match` → [tema 25](temas/25-hablar-con-un-servidor.md).
+4. Opciones «Dónde se guarda»: principal y copias, para cambiar de servicio o tener varios.
+5. Bloqueo automático, ahora sí, con el tiempo elegible en Opciones.
+6. Logo: un ojo de cerradura hecho de un círculo y un trapecio, en el icono de las dos apps y en la apertura.
+
+Tomé las decisiones de diseño (contraseña del servidor pedida al abrir, principal más copias, tiempo de bloqueo, qué hacer con los cambios sin guardar) y elegí el logo tras tres rondas de propuestas. El código y los tests son del asistente.
+
+**Decisiones pendientes**
+- Probar en el escritorio WebDAV, «Dónde se guarda» y el bloqueo automático, y probar con un Nextcloud real.
+- PR #12 (lanzar la CI a mano), abierto desde noviembre.
+
+**Lo que aprendí**
+- La ventana entre leer y escribir que un fichero no puede cerrar, un servidor sí la cierra con `If-Match`.
+- Android bloquea el HTTP en claro incluso hacia `localhost`.
+- Un logo funciona si se reconoce a 16 píxeles.
+
+**Para repasar**
+- Los temas 22 a 25 con `Almacenes.kt`, `WebDav.kt` y `SincronizacionLocal.kt` delante.

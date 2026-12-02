@@ -27,3 +27,13 @@ Apuntes técnicos y teóricos de lo que voy aprendiendo mientras construyo AirPa
 | 16 | [Integración continua y cadena de suministro](temas/16-ci-y-cadena-de-suministro.md) | CI, acciones fijadas por hash, mínimo privilegio, wrapper de Gradle, `SECURITY.md` |
 | 17 | [Argon2 y la primera dependencia](temas/17-argon2-y-la-primera-dependencia.md) | Funciones duras en memoria, variantes de Argon2, parámetros no autenticados, BouncyCastle, corpus |
 | 18 | [Escribir un fichero sin perder nada](temas/18-escribir-sin-perder-nada.md) | Conservar lo desconocido, CSPRNG, no reutilizar claves ni *nonces*, ida y vuelta, oráculo externo |
+| 19 | [Editar y guardar sin romper el fichero](temas/19-editar-y-guardar-sin-romper.md) | UUID, historial, papelera y `DeletedObjects`, clave compuesta en memoria, guardado atómico, escribir sin renombrado |
+| 20 | [Contraseñas aleatorias y entropía](temas/20-contrasenas-aleatorias-y-entropia.md) | Sesgo de módulo, Fisher-Yates, bits de entropía, estimar la fuerza |
+| 21 | [El mismo código en Android](temas/21-el-mismo-codigo-en-android.md) | ART y Conscrypt, SAF y mínimo privilegio, FLAG_SECURE, cambios de cada targetSdk, iconos adaptables |
+| 22 | [Bloquear y desbloquear sin la contraseña completa](temas/22-desbloquear-sin-la-contrasena.md) | Desbloqueo rápido, Android Keystore y huella, reloj monotónico frente a reloj de pared, bloqueo automático |
+| 23 | [Fusionar dos versiones de una base](temas/23-fusionar-dos-versiones.md) | Reglas de fusión, concurrencia optimista, varios sitios, CSV en claro |
+| 24 | [Un canal seguro en la red local](temas/24-un-canal-seguro-en-la-red-local.md) | QR como secreto, HKDF, AES-GCM con contador, entrada no confiable |
+| 25 | [Hablar con un servidor: WebDAV](temas/25-hablar-con-un-servidor.md) | Solo HTTPS, XML de un servidor, ETag e `If-Match`, contraseñas de aplicación |
+| 26 | [Una interfaz para dos plataformas](temas/26-una-interfaz-para-dos-plataformas.md) | Source set intermedio, `expect`/`actual`, trampas de Compose, logo |
+
+Los esquemas de [esquemas/](esquemas/) se abren y editan en [excalidraw.com](https://excalidraw.com) (ficheros `.excalidraw`); los `.svg` se ven en los temas.
