@@ -1,5 +1,8 @@
 package com.jcasadomolina.airpass
 
+import androidx.compose.ui.graphics.painter.BitmapPainter
+import androidx.compose.ui.graphics.toComposeImageBitmap
+import org.jetbrains.skia.Image
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -13,6 +16,7 @@ fun main() = application {
     Window(
         onCloseRequest = { pideSalir = true },
         title = "AirPass",
+        icon = remember { BitmapPainter(Image.makeFromEncoded(checkNotNull(javaClass.getResourceAsStream("/airpass.png")).readBytes()).toComposeImageBitmap()) },
     ) {
         Escritorio(
             pideSalir = pideSalir,
