@@ -1,3 +1,4 @@
+import java.util.Properties
 import org.jetbrains.kotlin.gradle.dsl.JvmTarget
 
 plugins {
@@ -36,7 +37,7 @@ android {
         minSdk = libs.versions.android.minSdk.get().toInt()
         targetSdk = libs.versions.android.targetSdk.get().toInt()
         versionCode = 1
-        versionName = "1.0"
+        versionName = "1.0.0"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
     // Los tests en el móvil usan el mismo corpus de ficheros que los de core.
@@ -50,8 +51,20 @@ android {
             excludes += "/META-INF/{AL2.0,LGPL2.1}"
         }
     }
+    // La firma de las versiones publicadas. El almacén de claves y sus contraseñas se leen de local.properties, que
+    // no se sube al repositorio; sin ellos, el APK release sale sin firmar.
+    val firma = Properties().apply { rootProject.file("local.properties").takeIf { it.exists() }?.inputStream()?.use { load(it) } }
+    signingConfigs {
+        create("publicacion") {
+            storeFile = firma.getProperty("airpass.firma.almacen")?.let { file(it) }
+            storePassword = firma.getProperty("airpass.firma.contrasena")
+            keyAlias = firma.getProperty("airpass.firma.alias")
+            keyPassword = firma.getProperty("airpass.firma.contrasena")
+        }
+    }
     buildTypes {
         release {
+            signingConfig = signingConfigs.getByName("publicacion").takeIf { it.storeFile != null }
             isMinifyEnabled = false
             proguardFiles(
                 getDefaultProguardFile("proguard-android-optimize.txt"),

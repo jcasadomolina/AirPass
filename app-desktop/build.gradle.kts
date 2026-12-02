@@ -25,7 +25,7 @@ compose.desktop {
 
         nativeDistributions {
             targetFormats(TargetFormat.Dmg, TargetFormat.Msi, TargetFormat.Deb)
-            packageName = "com.jcasadomolina.airpass"
+            packageName = "AirPass"
             packageVersion = "1.0.0"
             windows {
                 iconFile.set(project.file("icono/airpass.ico"))

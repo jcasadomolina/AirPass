@@ -19,3 +19,6 @@ captures
 node_modules/
 .vscode
 bin/
+
+# Apuntes personales de aprendizaje: se quedan en local.
+apuntes/
