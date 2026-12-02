@@ -60,11 +60,11 @@ En cada guardado genera una semilla maestra, un vector de inicialización y una 
 - `bytesAleatorios` y `aes256CbcCifrar` en `crypto`.
 - Los cuatro ficheros del corpus superan la ida y vuelta y se abren en KeePassXC.
 
+**Resuelto después**
+- KeePass 2.62 abre los cuatro ficheros de la ida y vuelta (comprobado a mano el 2026-11-13).
+- Editar, guardar de forma atómica (`SR-10`) y conservar la clave compuesta para no pedir la contraseña: [tema 19](19-editar-y-guardar-sin-romper.md).
+
 **Pendiente**
-- Comprobar a mano los ficheros en KeePass 2.62.
-- Editar: añadir, modificar y borrar entradas.
-- Escribir en disco de forma atómica (`SR-10`).
-- Decidir cómo se obtiene la contraseña al guardar: pedirla otra vez o conservarla protegida.
 - El XML que escribe Java no es idéntico carácter a carácter al de KeePass (espacios, declaración), aunque el contenido sí lo es.
 
 ## Preguntas de repaso
