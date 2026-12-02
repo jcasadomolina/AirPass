@@ -1,0 +1,39 @@
+<?xml version="1.0" encoding="utf-8"?>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+
+    <uses-permission android:name="android.permission.USE_BIOMETRIC" />
+    <!-- Solo para sincronizar por QR con el ordenador, en la red local, con un canal cifrado y autenticado. -->
+    <uses-permission android:name="android.permission.INTERNET" />
+    <!-- Desde Android 17, conectarse a otro dispositivo de la red local exige además este permiso, que se pide al usarlo. -->
+    <uses-permission android:name="android.permission.ACCESS_LOCAL_NETWORK" />
+
+    <!-- allowBackup=false: Android no incluye los datos de AirPass en las copias de seguridad (SR-08).
+         configChanges: girar la pantalla no destruye la actividad, así que la base de datos
+         abierta, que solo vive en memoria, no se pierde. -->
+    <!-- Desde Android 11, para saber si están instaladas las apps de las nubes hay que declararlas. -->
+    <queries>
+        <package android:name="com.google.android.apps.docs" />
+        <package android:name="com.microsoft.skydrive" />
+        <package android:name="com.dropbox.android" />
+    </queries>
+
+    <application
+        android:allowBackup="false"
+        android:icon="@mipmap/ic_launcher"
+        android:label="@string/app_name"
+        android:roundIcon="@mipmap/ic_launcher_round"
+        android:supportsRtl="true"
+        android:theme="@android:style/Theme.Material.Light.NoActionBar">
+        <activity
+            android:exported="true"
+            android:configChanges="orientation|screenSize|screenLayout|smallestScreenSize|keyboardHidden|uiMode|density"
+            android:name=".MainActivity">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity>
+    </application>
+
+</manifest>
