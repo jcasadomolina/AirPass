@@ -1,5 +1,6 @@
 package com.jcasadomolina.airpass
 
+import java.security.MessageDigest
 import java.io.File
 import java.util.prefs.Preferences
 
@@ -12,6 +13,7 @@ object UltimaBase {
     private const val CLAVE_RAPIDO = "caracteresRapido"
     private const val CLAVE_WEBDAV = "ultimaWebDav"
     private val preferencias = Preferences.userRoot().node("com/jcasadomolina/airpass")
+    private val copias = preferencias.node("copias")
 
     /** Devuelve la última base abierta, o null si no hay ninguna o el fichero ya no existe. */
     fun leer(): File? = preferencias.get(CLAVE, null)?.let(::File)?.takeIf { it.isFile }
@@ -33,6 +35,19 @@ object UltimaBase {
         preferencias.remove(CLAVE)
         preferencias.flush()
     }
+
+    /** Las copias recordadas de la base cuyo sitio principal es `principal`, como las guarda `recordarCopias`. */
+    fun copias(principal: String): List<String> = separarSitios(copias.get(claveCopias(principal), null))
+
+    /** Recuerda las copias de cada base por separado, para que sigan ahí aunque entre medias se abra otra base. */
+    fun recordarCopias(principal: String, sitios: List<String>) {
+        if (sitios.isEmpty()) copias.remove(claveCopias(principal)) else copias.put(claveCopias(principal), unirSitios(sitios))
+        copias.flush()
+    }
+
+    /** Las preferencias de Java no admiten claves de más de 80 caracteres: se usa la huella SHA-256 del sitio. */
+    private fun claveCopias(principal: String): String =
+        MessageDigest.getInstance("SHA-256").digest(principal.toByteArray()).joinToString("") { "%02x".format(it) }
 
     /** Cuántos caracteres usa el desbloqueo rápido, o null si está desactivado. Es solo la preferencia: el código vive en memoria. */
     fun caracteresRapido(): Int? = preferencias.getInt(CLAVE_RAPIDO, 0).takeIf { it in 1..16 }

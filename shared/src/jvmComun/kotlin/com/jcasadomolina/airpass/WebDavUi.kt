@@ -45,15 +45,17 @@ fun AlmacenWebDav.datos() = DatosWebDav(servidor.carpeta, servidor.usuario, nomb
 /**
  * Conecta con una carpeta WebDAV (Nextcloud u otro servidor) y elige un .kdbx de su lista o, si `crear`, el nombre de
  * uno nuevo. La contraseña del servidor solo vive en memoria; si se cancela, se borra. Con `inicial` rellena la
- * carpeta y el usuario recordados y, al conectar, elige solo el fichero de la última vez.
+ * carpeta y el usuario recordados y, al conectar, elige solo el fichero de la última vez. Con `copia`, el fichero es una
+ * copia de la base abierta: se conecta aunque aún no exista y, al crear, se admite un nombre que ya existe, porque al
+ * guardar se juntan las dos.
  */
 @Composable
-fun DialogoWebDav(crear: Boolean, inicial: DatosWebDav?, alElegir: (AlmacenWebDav) -> Unit, alCancelar: () -> Unit) {
+fun DialogoWebDav(crear: Boolean, inicial: DatosWebDav?, alElegir: (AlmacenWebDav) -> Unit, alCancelar: () -> Unit, copia: Boolean = false) {
     var carpeta by remember { mutableStateOf(inicial?.carpeta ?: "https://") }
     var usuario by remember { mutableStateOf(inicial?.usuario.orEmpty()) }
     // shortcut: como en la apertura, el campo de Compose guarda la contraseña en un String.
     var contrasena by remember { mutableStateOf("") }
-    var nombreNuevo by remember { mutableStateOf("AirPass.kdbx") }
+    var nombreNuevo by remember { mutableStateOf(inicial?.fichero?.takeIf { crear } ?: "AirPass.kdbx") }
     var servidor by remember { mutableStateOf<ServidorWebDav?>(null) }
     var ficheros by remember { mutableStateOf<List<String>>(emptyList()) }
     var error by remember { mutableStateOf<String?>(null) }
@@ -76,7 +78,7 @@ fun DialogoWebDav(crear: Boolean, inicial: DatosWebDav?, alElegir: (AlmacenWebDa
                 ficheros = withContext(Dispatchers.IO) { nuevo.listar() }
                 servidor = nuevo
                 val ultimo = inicial?.fichero
-                if (!crear && ultimo != null && ultimo in ficheros) alElegir(nuevo.almacen(ultimo))
+                if (!crear && ultimo != null && (copia || ultimo in ficheros)) alElegir(nuevo.almacen(ultimo))
             } catch (e: IOException) {
                 nuevo.olvidar()
                 error = e.message ?: "No se puede conectar con el servidor."
@@ -99,7 +101,16 @@ fun DialogoWebDav(crear: Boolean, inicial: DatosWebDav?, alElegir: (AlmacenWebDa
 
     AlertDialog(
         onDismissRequest = { if (!conectando) cancelar() },
-        title = { Text(if (crear) "Crear en un servidor WebDAV" else "Abrir de un servidor WebDAV") },
+        title = {
+            Text(
+                when {
+                    copia && crear -> "Guardar una copia en WebDAV"
+                    copia -> "Conectar la copia en WebDAV"
+                    crear -> "Crear en un servidor WebDAV"
+                    else -> "Abrir de un servidor WebDAV"
+                },
+            )
+        },
         text = {
             Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 when {
@@ -133,7 +144,15 @@ fun DialogoWebDav(crear: Boolean, inicial: DatosWebDav?, alElegir: (AlmacenWebDa
                     crear -> {
                         Text("Conectado a ${conectado.host}.", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurface)
                         OutlinedTextField(nombreNuevo, { nombreNuevo = it }, label = { Text("Nombre del fichero") }, singleLine = true, modifier = Modifier.fillMaxWidth())
-                        if (nombreFinal in ficheros) Text("Ya hay un fichero con ese nombre en la carpeta.", color = MaterialTheme.colorScheme.error)
+                        when {
+                            nombreFinal !in ficheros -> {}
+                            copia -> Text(
+                                "Ya hay un fichero con ese nombre: al guardar se juntará con esta base si tiene la misma contraseña.",
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            )
+                            else -> Text("Ya hay un fichero con ese nombre en la carpeta.", color = MaterialTheme.colorScheme.error)
+                        }
                     }
                     ficheros.isEmpty() -> Text("No hay ningún fichero .kdbx en esa carpeta.", color = MaterialTheme.colorScheme.onSurface)
                     else -> for (fichero in ficheros) {
@@ -159,10 +178,10 @@ fun DialogoWebDav(crear: Boolean, inicial: DatosWebDav?, alElegir: (AlmacenWebDa
                 ) { Text("Conectar") }
                 crear -> TextButton(
                     onClick = { alElegir(conectado.almacen(nombreFinal)) },
-                    enabled = nombreNuevo.isNotBlank() && nombreFinal !in ficheros,
-                ) { Text("Crear aquí") }
+                    enabled = nombreNuevo.isNotBlank() && (copia || nombreFinal !in ficheros),
+                ) { Text(if (copia) "Guardar aquí" else "Crear aquí") }
             }
         },
-        dismissButton = { TextButton(onClick = { cancelar() }, enabled = !conectando) { Text("Cancelar") } },
+        dismissButton = { TextButton(onClick = { cancelar() }, enabled = !conectando) { Text(if (copia && !crear) "Ahora no" else "Cancelar") } },
     )
 }

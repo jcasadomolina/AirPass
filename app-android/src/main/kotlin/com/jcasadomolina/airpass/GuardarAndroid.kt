@@ -23,7 +23,7 @@ internal fun escribirEnUri(resolver: ContentResolver, uri: Uri, datos: ByteArray
 
 /** Un documento elegido con el selector del sistema: puede estar en el teléfono o en Drive, OneDrive, Dropbox... */
 class AlmacenUri(private val resolver: ContentResolver, val uri: Uri, override val descripcion: String) : Almacen {
-    override fun leer(): ByteArray? = resolver.openInputStream(uri)?.use { it.readBytes() }
+    override fun leer(): ByteArray? = resolver.openInputStream(uri)?.use { it.readBytes() }?.takeIf { it.isNotEmpty() }
 
     override fun escribir(datos: ByteArray) = escribirEnUri(resolver, uri, datos)
 }

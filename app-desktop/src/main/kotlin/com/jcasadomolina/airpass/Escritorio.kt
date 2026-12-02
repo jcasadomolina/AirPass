@@ -1,5 +1,7 @@
 package com.jcasadomolina.airpass
 
+import com.jcasadomolina.airpass.core.Almacen
+import java.nio.file.Path
 import com.jcasadomolina.airpass.core.AlmacenWebDav
 import com.jcasadomolina.airpass.core.AlmacenFichero
 import com.jcasadomolina.airpass.core.Destino
@@ -48,8 +50,27 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
-// `destinos` son los sitios donde se guarda la base, cada uno con la huella de lo último que AirPass leyó o escribió.
-private class Sesion(val base: BaseDeDatos, val nombre: String, var rapido: DesbloqueoRapido?, val destinos: MutableList<Destino>)
+// `destinos` son los sitios donde se guarda la base, cada uno con la huella de lo último que AirPass leyó o escribió;
+// el primero es el principal. `pendientes` son las copias en WebDAV que esperan la contraseña del servidor; null cuando
+// ya se han atendido.
+private class Sesion(
+    val base: BaseDeDatos,
+    val nombre: String,
+    var rapido: DesbloqueoRapido?,
+    val destinos: MutableList<Destino>,
+    var pendientes: List<DatosWebDav>?,
+)
+
+/** Cómo se recuerda un sitio de guardado: «f:» y la ruta de un fichero, o los datos de un servidor WebDAV. */
+private fun sitioDe(almacen: Almacen): String = if (almacen is AlmacenWebDav) almacen.datos().comoSitio() else "f:" + almacen.descripcion
+
+/** Recuerda el sitio principal como última base y el resto como sus copias. */
+private fun recordarSitios(destinos: List<Destino>) {
+    val principal = destinos.first().almacen
+    if (principal is AlmacenWebDav) UltimaBase.recordarWebDav(principal.datos()) else UltimaBase.recordar(File(principal.descripcion))
+    val sitios = destinos.map { sitioDe(it.almacen) }
+    UltimaBase.recordarCopias(sitios.first(), sitios.drop(1))
+}
 
 // `pideSalir` llega a true cuando el usuario cierra la ventana. La aplicación no sale
 // hasta que se llama a `alSalir`, para poder avisar si hay cambios sin guardar.
@@ -97,7 +118,9 @@ fun Escritorio(pideSalir: Boolean, alSalir: () -> Unit, alCancelarSalida: () -> 
             if (abierta == null) {
                 PantallaAbrir(motivo = motivo, alAbrir = { base, nombre, rapido, destino ->
                     motivo = null
-                    sesion = Sesion(base, nombre, rapido, mutableListOf(destino))
+                    val copias = UltimaBase.copias(sitioDe(destino.almacen))
+                    val ficheros = copias.filter { it.startsWith("f:") }.map { Destino(AlmacenFichero(Path.of(it.drop(2))), null) }
+                    sesion = Sesion(base, nombre, rapido, (listOf(destino) + ficheros).toMutableList(), copias.mapNotNull(::webDavDe))
                 })
             } else if (bloqueada) {
                 PantallaDesbloqueoRapido(
@@ -340,6 +363,9 @@ private fun PantallaEntradas(
     var importando by remember { mutableStateOf<Pair<String, ByteArray>?>(null) }
     var qr by remember { mutableStateOf(false) }
     var rapido by remember { mutableStateOf(sesion.rapido) }
+    var anadiendo by remember { mutableStateOf(false) }
+    var pendientes by remember { mutableStateOf(sesion.pendientes) }
+    var sitios by remember { mutableStateOf(sesion.destinos.map { it.almacen.descripcion }) }
     // La última edición mostrada, para que la pantalla siga pintándose mientras se desliza al cerrarse.
     val mostrada = remember { mutableStateOf<Edicion?>(null) }.apply { if (edicion != null) value = edicion }.value
     val ambito = rememberCoroutineScope()
@@ -430,8 +456,14 @@ private fun PantallaEntradas(
 
     // Guardar y sincronizar son lo mismo: antes de escribir se lee el fichero y, si otro dispositivo lo cambió
     // (por ejemplo, Drive bajó una versión nueva), se fusionan sus cambios. Sincronizar solo escribe si hay algo nuevo.
-    fun guardar(soloSiHayCambios: Boolean = false, antes: String? = null) {
+    // Con `nuevo`, además añade ese sitio a la base; si no se puede escribir en él, no se queda.
+    fun guardar(soloSiHayCambios: Boolean = false, antes: String? = null, nuevo: Destino? = null) {
         if (guardando) return
+        if (nuevo != null && sesion.destinos.any { sitioDe(it.almacen) == sitioDe(nuevo.almacen) }) {
+            error = "La base ya se guarda en ${nuevo.almacen.descripcion}."
+            return
+        }
+        nuevo?.let { sesion.destinos += it }
         estadoGuardar = EstadoAccion.Trabajando
         error = null
         ambito.launch {
@@ -443,23 +475,47 @@ private fun PantallaEntradas(
                 val resultado = guardado.traido
                 val escrito = guardado.escrito
                 if (guardado.fallos.isNotEmpty()) error = "No se ha podido sincronizar con: ${guardado.fallos.joinToString("; ")}."
+                val anadido = nuevo?.takeIf { n -> guardado.fallos.none { it.startsWith("${n.almacen.descripcion}: ") } }
+                if (nuevo != null && anadido == null) sesion.destinos.remove(nuevo)
+                if (anadido != null) recordarSitios(sesion.destinos)
+                sitios = sesion.destinos.map { it.almacen.descripcion }
                 if (resultado?.sinCambios == false) version++
                 if (escrito) alGuardar()
                 val traido = resumenSincronizacion(resultado)
-                aviso = (antes?.let { "$it " } ?: "") + if (escrito) "Cambios guardados en ${sesion.nombre}. " + traido else traido
+                val delante = antes ?: anadido?.let { "Ahora también se guarda en ${it.almacen.descripcion}." }
+                aviso = (delante?.let { "$it " } ?: "") + if (escrito) "Cambios guardados en ${sesion.nombre}. " + traido else traido
                 estadoGuardar = EstadoAccion.Hecho
             } catch (e: ClaveIncorrectaException) {
-                error = "El fichero se ha cambiado con otra contraseña desde otro dispositivo. No se ha guardado, para no " +
-                    "perder esos cambios: bloquea y ábrelo con la contraseña nueva."
+                nuevo?.let { sesion.destinos.remove(it) }
+                error = if (nuevo != null) {
+                    "En ${nuevo.almacen.descripcion} hay una base con otra contraseña. No se ha añadido ese sitio."
+                } else {
+                    "El fichero se ha cambiado con otra contraseña desde otro dispositivo. No se ha guardado, para no " +
+                        "perder esos cambios: bloquea y ábrelo con la contraseña nueva."
+                }
                 estadoGuardar = EstadoAccion.Reposo
                 return@launch
             } catch (e: Exception) {
+                nuevo?.let { sesion.destinos.remove(it) }
                 error = "No se han podido guardar los cambios. El fichero no se ha modificado. ${e.message.orEmpty()}"
                 estadoGuardar = EstadoAccion.Reposo
                 return@launch
             }
             delay(1200)
             estadoGuardar = EstadoAccion.Reposo
+        }
+    }
+
+    fun siguienteCopia(resto: List<DatosWebDav>) {
+        pendientes = resto
+        sesion.pendientes = resto
+    }
+
+    LaunchedEffect(pendientes) {
+        if (pendientes?.isEmpty() == true) {
+            pendientes = null
+            sesion.pendientes = null
+            if (sesion.destinos.size > 1) guardar(soloSiHayCambios = true)
         }
     }
 
@@ -535,12 +591,65 @@ private fun PantallaEntradas(
                 alExportarCsv = { exportarCsv() },
                 alImportarCsv = { importarCsv() },
                 extras = {
+                    TarjetaSitios(
+                        sitios = sitios,
+                        habilitado = !guardando,
+                        alAnadir = { anadiendo = true },
+                        alHacerPrincipal = { i ->
+                            sesion.destinos.add(0, sesion.destinos.removeAt(i))
+                            recordarSitios(sesion.destinos)
+                            sitios = sesion.destinos.map { it.almacen.descripcion }
+                        },
+                        alQuitar = { i ->
+                            val quitado = sesion.destinos.removeAt(i)
+                            (quitado.almacen as? AlmacenWebDav)?.servidor?.olvidar()
+                            recordarSitios(sesion.destinos)
+                            sitios = sesion.destinos.map { it.almacen.descripcion }
+                            aviso = "Ya no se guarda en ${quitado.almacen.descripcion}. El fichero sigue allí."
+                        },
+                    )
                     TarjetaAcciones {
                         FilaAccion("Sincronizar con el móvil", "Muestra un código QR para que AirPass del móvil se conecte por la Wi-Fi.") { opciones = false; qr = true }
                     }
                 },
             )
         }
+    }
+
+    if (anadiendo) {
+        DialogoAnadirSitio(
+            opciones = remember { opcionesServicios() },
+            nombre = sesion.nombre,
+            alFichero = { servicio ->
+                anadiendo = false
+                elegirDestino("Guardar otra copia", sesion.nombre, directorio = carpetaDe(servicio))?.let {
+                    opciones = false
+                    guardar(nuevo = Destino(AlmacenFichero(it.toPath()), null))
+                }
+            },
+            alWebDav = {
+                anadiendo = false
+                opciones = false
+                guardar(nuevo = Destino(it, null))
+            },
+            alInstalar = ::descargarApp,
+            alCancelar = { anadiendo = false },
+        )
+    }
+
+    pendientes?.let { lista ->
+        DialogoCopiasWebDav(
+            pendientes = lista,
+            alConectar = {
+                sesion.destinos += Destino(it, null)
+                sitios = sesion.destinos.map { d -> d.almacen.descripcion }
+                siguienteCopia(lista.drop(1))
+            },
+            alSaltar = {
+                aviso = "Esta vez no se guardará la copia de ${it.fichero} en ${it.carpeta}."
+                siguienteCopia(lista.drop(1))
+            },
+        )
     }
 
     if (qr) {
