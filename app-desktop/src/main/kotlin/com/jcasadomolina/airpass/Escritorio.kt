@@ -1,5 +1,11 @@
 package com.jcasadomolina.airpass
 
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.rememberUpdatedState
+import java.awt.AWTEvent
+import java.awt.Toolkit
+import java.awt.event.AWTEventListener
+import kotlinx.coroutines.CancellationException
 import com.jcasadomolina.airpass.core.Almacen
 import java.nio.file.Path
 import com.jcasadomolina.airpass.core.AlmacenWebDav
@@ -84,6 +90,16 @@ fun Escritorio(pideSalir: Boolean, alSalir: () -> Unit, alCancelarSalida: () -> 
             var motivo by remember { mutableStateOf<String?>(null) }
             // Acción que espera a que el usuario confirme que descarta sus cambios.
             var pendiente by remember { mutableStateOf<(() -> Unit)?>(null) }
+            val inactividad = remember { Inactividad() }
+            var minutosBloqueo by remember { mutableStateOf(UltimaBase.minutosBloqueo()) }
+
+            // Cualquier pulsación o movimiento en una ventana de AirPass, también en sus diálogos, cuenta como actividad.
+            DisposableEffect(Unit) {
+                val oyente = AWTEventListener { inactividad.actividad() }
+                val eventos = AWTEvent.KEY_EVENT_MASK or AWTEvent.MOUSE_EVENT_MASK or AWTEvent.MOUSE_MOTION_EVENT_MASK or AWTEvent.MOUSE_WHEEL_EVENT_MASK
+                Toolkit.getDefaultToolkit().addAWTEventListener(oyente, eventos)
+                onDispose { Toolkit.getDefaultToolkit().removeAWTEventListener(oyente) }
+            }
 
             fun cerrarSesion() {
                 Portapapeles.borrar()
@@ -108,6 +124,16 @@ fun Escritorio(pideSalir: Boolean, alSalir: () -> Unit, alCancelarSalida: () -> 
                 Portapapeles.borrar()
                 rapido.bloquear()
                 bloqueada = true
+            }
+
+            fun bloquearPorInactividad() {
+                pendiente = null
+                if (sesion?.rapido != null) {
+                    bloquear()
+                } else {
+                    motivo = "AirPass se ha bloqueado tras ${if (minutosBloqueo == 1) "1 minuto" else "$minutosBloqueo minutos"} sin uso."
+                    cerrarSesion()
+                }
             }
 
             LaunchedEffect(pideSalir) {
@@ -139,6 +165,13 @@ fun Escritorio(pideSalir: Boolean, alSalir: () -> Unit, alCancelarSalida: () -> 
                     alCambiar = { sinGuardar = true },
                     alGuardar = { sinGuardar = false },
                     alBloquear = { bloquear() },
+                    inactividad = inactividad,
+                    minutosBloqueo = minutosBloqueo,
+                    alCambiarMinutos = {
+                        minutosBloqueo = it
+                        UltimaBase.recordarMinutosBloqueo(it)
+                    },
+                    alBloquearPorInactividad = { bloquearPorInactividad() },
                 )
             }
 
@@ -345,6 +378,10 @@ private fun PantallaEntradas(
     alCambiar: () -> Unit,
     alGuardar: () -> Unit,
     alBloquear: () -> Unit,
+    inactividad: Inactividad,
+    minutosBloqueo: Int,
+    alCambiarMinutos: (Int) -> Unit,
+    alBloquearPorInactividad: () -> Unit,
 ) {
     val base = sesion.base
     // Cada cambio en la base de datos suma uno, y eso hace que la lista se vuelva a leer.
@@ -506,6 +543,34 @@ private fun PantallaEntradas(
         }
     }
 
+    val sinGuardarAhora by rememberUpdatedState(sinGuardar)
+    val minutosAhora by rememberUpdatedState(minutosBloqueo)
+
+    // Bloqueo automático: si hay cambios sin guardar y no hay desbloqueo rápido que los conserve en memoria, los guarda
+    // antes; si no puede, no bloquea para no perderlos, avisa y vuelve a contar.
+    LaunchedEffect(Unit) {
+        inactividad.actividad()
+        while (true) {
+            delay(1000)
+            if (estadoGuardar == EstadoAccion.Trabajando || !inactividad.agotada(minutosAhora * 60_000L)) continue
+            if (sinGuardarAhora && sesion.rapido == null) {
+                try {
+                    withContext(Dispatchers.IO) { base.guardarEn(sesion.destinos, escribirSiempre = true) }
+                    alGuardar()
+                } catch (e: CancellationException) {
+                    throw e
+                } catch (e: Exception) {
+                    error = "No se ha podido guardar para el bloqueo automático, así que AirPass sigue abierto. Guarda a mano. " +
+                        e.message.orEmpty()
+                    inactividad.actividad()
+                    continue
+                }
+            }
+            alBloquearPorInactividad()
+            break
+        }
+    }
+
     fun siguienteCopia(resto: List<DatosWebDav>) {
         pendientes = resto
         sesion.pendientes = resto
@@ -585,6 +650,8 @@ private fun PantallaEntradas(
                     sesion.rapido = it
                     UltimaBase.recordarRapido(it?.caracteres)
                 },
+                minutosBloqueo = minutosBloqueo,
+                alCambiarMinutos = alCambiarMinutos,
                 alVolver = { opciones = false },
                 alExportar = { exportar() },
                 alImportar = { importar() },

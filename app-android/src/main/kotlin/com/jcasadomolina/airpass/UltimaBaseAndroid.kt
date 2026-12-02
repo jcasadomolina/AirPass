@@ -8,6 +8,7 @@ import android.provider.DocumentsContract
 private const val PREFERENCIAS = "airpass"
 private const val CLAVE = "ultimaBase"
 private const val CLAVE_RAPIDO = "caracteresRapido"
+private const val CLAVE_BLOQUEO = "minutosBloqueo"
 private const val CLAVE_WEBDAV = "ultimaWebDav"
 private const val COPIAS = "airpass-copias"
 private const val PERMISOS = Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_GRANT_WRITE_URI_PERMISSION
@@ -72,6 +73,16 @@ fun recordarCopias(contexto: Context, principal: String, sitios: List<String>) {
 fun leerUltimaBase(contexto: Context): Uri? {
     val uri = contexto.getSharedPreferences(PREFERENCIAS, Context.MODE_PRIVATE).getString(CLAVE, null)?.let(Uri::parse)
     return uri?.takeIf { tienePermiso(contexto, it) }
+}
+
+/** Tras cuántos minutos sin uso se bloquea AirPass. */
+fun minutosBloqueo(contexto: Context): Int =
+    contexto.getSharedPreferences(PREFERENCIAS, Context.MODE_PRIVATE).getInt(CLAVE_BLOQUEO, MINUTOS_BLOQUEO_POR_DEFECTO)
+        .takeIf { it in MINUTOS_BLOQUEO } ?: MINUTOS_BLOQUEO_POR_DEFECTO
+
+/** Guarda tras cuántos minutos sin uso se bloquea AirPass. */
+fun recordarMinutosBloqueo(contexto: Context, minutos: Int) {
+    contexto.getSharedPreferences(PREFERENCIAS, Context.MODE_PRIVATE).edit().putInt(CLAVE_BLOQUEO, minutos).apply()
 }
 
 /** Cuántos caracteres usa el desbloqueo rápido, o null si está desactivado. Es solo la preferencia: el código vive en memoria. */
