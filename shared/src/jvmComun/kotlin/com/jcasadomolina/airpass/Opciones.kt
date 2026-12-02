@@ -63,6 +63,7 @@ fun NotaOpcion(texto: String) {
  * Pantalla de opciones de la base abierta. El desbloqueo rápido se activa con un interruptor que pide la contraseña
  * maestra y cuántos caracteres usar: AirPass la comprueba y prepara el código, porque la contraseña no se guarda.
  * `alCambiarRapido` recibe el desbloqueo nuevo o null para que la plataforma lo use y recuerde la preferencia.
+ * `minutosBloqueo` es el tiempo sin uso tras el que AirPass se bloquea; `alCambiarMinutos` lo cambia.
  * `extras` añade opciones propias de la plataforma, como la huella en Android. `alExportar`, `alImportar`,
  * `alExportarCsv` y `alImportarCsv` piden a la plataforma el fichero de destino o de origen. Antes de exportar a CSV
  * se avisa de que el fichero irá sin cifrar.
@@ -72,6 +73,8 @@ fun PantallaOpciones(
     base: BaseDeDatos,
     rapido: DesbloqueoRapido?,
     alCambiarRapido: (DesbloqueoRapido?) -> Unit,
+    minutosBloqueo: Int,
+    alCambiarMinutos: (Int) -> Unit,
     alVolver: () -> Unit,
     alExportar: () -> Unit,
     alImportar: () -> Unit,
@@ -81,6 +84,7 @@ fun PantallaOpciones(
 ) {
     var activando by remember { mutableStateOf(false) }
     var avisoCsv by remember { mutableStateOf(false) }
+    var eligiendoMinutos by remember { mutableStateOf(false) }
 
     AtrasDelSistema(activo = true, alVolver = alVolver)
 
@@ -109,6 +113,21 @@ fun PantallaOpciones(
                     NotaOpcion(
                         "Al bloquear, basta con los últimos caracteres de la contraseña. Un solo intento; caduca a los " +
                             "${DesbloqueoRapido.CADUCIDAD_MINUTOS} minutos. Para cambiar cuántos caracteres, desactívalo y vuelve a activarlo.",
+                    )
+                }
+                TarjetaDesplegable(
+                    titulo = "Bloqueo automático",
+                    desplegada = eligiendoMinutos,
+                    alCambiar = { eligiendoMinutos = it },
+                    resumen = "$minutosBloqueo min",
+                    modifier = Modifier.fillMaxWidth(),
+                ) {
+                    Row(Modifier.padding(horizontal = 12.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                        for (n in MINUTOS_BLOQUEO) FilterChip(selected = n == minutosBloqueo, onClick = { alCambiarMinutos(n) }, label = { Text("$n") })
+                    }
+                    NotaOpcion(
+                        "Si no usas AirPass durante esos minutos, se bloquea. Si hay cambios sin guardar y no tienes el " +
+                            "desbloqueo rápido, primero los guarda.",
                     )
                 }
                 extras()

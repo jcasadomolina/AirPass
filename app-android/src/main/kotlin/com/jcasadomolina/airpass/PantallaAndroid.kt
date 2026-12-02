@@ -1,5 +1,9 @@
 package com.jcasadomolina.airpass
 
+import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.ui.input.pointer.PointerEventPass
+import androidx.compose.ui.input.pointer.pointerInput
+import kotlinx.coroutines.CancellationException
 import com.jcasadomolina.airpass.core.Almacen
 import com.jcasadomolina.airpass.core.AlmacenWebDav
 import com.jcasadomolina.airpass.core.Destino
@@ -87,7 +91,19 @@ private class SesionAndroid(
 @Composable
 fun PantallaAndroid() {
     TemaAirPass {
-        Box(modifier = Modifier.fillMaxSize()) {
+        val inactividad = remember { Inactividad() }
+        // shortcut: solo cuentan los toques en la ventana principal; escribir con el teclado o usar un diálogo durante
+        // todo el tiempo de bloqueo no lo reinicia. Mirar también los cambios de texto si llega a molestar.
+        Box(
+            modifier = Modifier.fillMaxSize().pointerInput(Unit) {
+                awaitPointerEventScope {
+                    while (true) {
+                        awaitPointerEvent(PointerEventPass.Initial)
+                        inactividad.actividad()
+                    }
+                }
+            },
+        ) {
             val contexto = LocalContext.current
             val ambito = rememberCoroutineScope()
             var sesion by remember { mutableStateOf<SesionAndroid?>(null) }
@@ -97,6 +113,7 @@ fun PantallaAndroid() {
             var motivo by remember { mutableStateOf<String?>(null) }
             // Acción que espera a que el usuario confirme que descarta sus cambios.
             var pendiente by remember { mutableStateOf<(() -> Unit)?>(null) }
+            var minutosBloqueo by remember { mutableStateOf(minutosBloqueo(contexto)) }
 
             fun cerrar() {
                 sesion?.rapido?.olvidar()
@@ -119,6 +136,16 @@ fun PantallaAndroid() {
                 }
                 rapido.bloquear()
                 bloqueada = true
+            }
+
+            fun bloquearPorInactividad() {
+                pendiente = null
+                if (sesion?.rapido != null) {
+                    bloquear()
+                } else {
+                    motivo = "AirPass se ha bloqueado tras ${if (minutosBloqueo == 1) "1 minuto" else "$minutosBloqueo minutos"} sin uso."
+                    cerrar()
+                }
             }
 
             // Con una base abierta, «atrás» bloquea en lugar de cerrar la app sin avisar.
@@ -160,6 +187,13 @@ fun PantallaAndroid() {
                         alGuardar = { sinGuardar = false },
                         alCopiar = { copiar(it) },
                         alBloquear = { bloquear() },
+                        inactividad = inactividad,
+                        minutosBloqueo = minutosBloqueo,
+                        alCambiarMinutos = {
+                            minutosBloqueo = it
+                            recordarMinutosBloqueo(contexto, it)
+                        },
+                        alBloquearPorInactividad = { bloquearPorInactividad() },
                     )
                 }
             }
@@ -445,6 +479,10 @@ private fun PantallaEntradas(
     alGuardar: () -> Unit,
     alCopiar: (ByteArray) -> Unit,
     alBloquear: () -> Unit,
+    inactividad: Inactividad,
+    minutosBloqueo: Int,
+    alCambiarMinutos: (Int) -> Unit,
+    alBloquearPorInactividad: () -> Unit,
 ) {
     val contexto = LocalContext.current
     val base = sesion.base
@@ -634,6 +672,34 @@ private fun PantallaEntradas(
         }
     }
 
+    val sinGuardarAhora by rememberUpdatedState(sinGuardar)
+    val minutosAhora by rememberUpdatedState(minutosBloqueo)
+
+    // Bloqueo automático: si hay cambios sin guardar y no hay desbloqueo rápido que los conserve en memoria, los guarda
+    // antes; si no puede, no bloquea para no perderlos, avisa y vuelve a contar.
+    LaunchedEffect(Unit) {
+        inactividad.actividad()
+        while (true) {
+            delay(1000)
+            if (estadoGuardar == EstadoAccion.Trabajando || !inactividad.agotada(minutosAhora * 60_000L)) continue
+            if (sinGuardarAhora && sesion.rapido == null) {
+                try {
+                    withContext(Dispatchers.IO) { base.guardarEn(sesion.destinos, escribirSiempre = true) }
+                    alGuardar()
+                } catch (e: CancellationException) {
+                    throw e
+                } catch (e: Exception) {
+                    error = "No se ha podido guardar para el bloqueo automático, así que AirPass sigue abierto. Guarda a mano. " +
+                        e.message.orEmpty()
+                    inactividad.actividad()
+                    continue
+                }
+            }
+            alBloquearPorInactividad()
+            break
+        }
+    }
+
     // Sincronización por QR, lado del móvil: el escáner de Google Play Services lee el código sin que AirPass tenga
     // permiso de cámara, y la conexión con el ordenador va en segundo plano.
     fun sincronizarPorQr(texto: String) {
@@ -771,6 +837,8 @@ private fun PantallaEntradas(
                     sesion.rapido = it
                     recordarRapido(contexto, it?.caracteres)
                 },
+                minutosBloqueo = minutosBloqueo,
+                alCambiarMinutos = alCambiarMinutos,
                 alVolver = { opciones = false },
                 alExportar = { exportar() },
                 alImportar = { importar() },

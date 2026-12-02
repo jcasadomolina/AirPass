@@ -11,6 +11,7 @@ import java.util.prefs.Preferences
 object UltimaBase {
     private const val CLAVE = "ultimaBase"
     private const val CLAVE_RAPIDO = "caracteresRapido"
+    private const val CLAVE_BLOQUEO = "minutosBloqueo"
     private const val CLAVE_WEBDAV = "ultimaWebDav"
     private val preferencias = Preferences.userRoot().node("com/jcasadomolina/airpass")
     private val copias = preferencias.node("copias")
@@ -48,6 +49,15 @@ object UltimaBase {
     /** Las preferencias de Java no admiten claves de más de 80 caracteres: se usa la huella SHA-256 del sitio. */
     private fun claveCopias(principal: String): String =
         MessageDigest.getInstance("SHA-256").digest(principal.toByteArray()).joinToString("") { "%02x".format(it) }
+
+    /** Tras cuántos minutos sin uso se bloquea AirPass. */
+    fun minutosBloqueo(): Int = preferencias.getInt(CLAVE_BLOQUEO, MINUTOS_BLOQUEO_POR_DEFECTO).takeIf { it in MINUTOS_BLOQUEO } ?: MINUTOS_BLOQUEO_POR_DEFECTO
+
+    /** Guarda tras cuántos minutos sin uso se bloquea AirPass. */
+    fun recordarMinutosBloqueo(minutos: Int) {
+        preferencias.putInt(CLAVE_BLOQUEO, minutos)
+        preferencias.flush()
+    }
 
     /** Cuántos caracteres usa el desbloqueo rápido, o null si está desactivado. Es solo la preferencia: el código vive en memoria. */
     fun caracteresRapido(): Int? = preferencias.getInt(CLAVE_RAPIDO, 0).takeIf { it in 1..16 }
