@@ -1,13 +1,13 @@
 # Política de seguridad
 
-AirPass es un gestor de contraseñas en desarrollo. Es un proyecto personal de aprendizaje: **todavía no hay ninguna versión publicada y no debe usarse para guardar contraseñas reales.**
+AirPass es un proyecto personal de aprendizaje sobre seguridad. La versión 1.0.0 es una **beta sin auditoría externa**: si la usas con contraseñas reales, guarda copias de tu base de datos y ábrela también con KeePass o KeePassXC de vez en cuando.
 
 ## Versiones con soporte
 
 | Versión | Soporte |
 |---|---|
+| 1.0.x (beta) | Sí |
 | Rama `develop` | Sí |
-| Versiones publicadas | Todavía no hay ninguna |
 
 ## Cómo avisar de una vulnerabilidad
 
@@ -36,4 +36,4 @@ Es un proyecto que mantiene una sola persona en su tiempo libre. Intentaré resp
 
 - Ataques que requieren que el equipo ya esté comprometido con los mismos privilegios que el usuario (por ejemplo, un *keylogger*). Ningún gestor de contraseñas puede defenderse de eso; está descrito en el [modelo de amenazas](docs/seguridad.md).
 - Vulnerabilidades de KeePass, KeePassXC o del propio formato KDBX: deben comunicarse a sus proyectos.
-- Las limitaciones ya documentadas como pendientes en `docs/` y `apuntes/`.
+- Las limitaciones ya documentadas como pendientes en `docs/`.
