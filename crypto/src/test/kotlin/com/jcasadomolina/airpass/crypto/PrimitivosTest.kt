@@ -96,6 +96,21 @@ class PrimitivosTest {
         assertEquals(deUnaVez.toHexString(), enDosPartes.toHexString())
     }
 
+    // Vector oficial de eSTREAM: Salsa20/20, clave de 256 bits, conjunto 1, vector 0 (clave 80 00…00, nonce a ceros).
+    @Test
+    fun salsa20CoincideConElVectorDeEstream() {
+        val clave = ByteArray(32).also { it[0] = 0x80.toByte() }
+        val flujo = FlujoSalsa20(clave, ByteArray(8))
+
+        val primeros = flujo.aplicar(ByteArray(30)) + flujo.aplicar(ByteArray(34))
+
+        assertEquals(
+            "e3be8fdd8beca2e3ea8ef9475b29a6e7003951e1097a5c38d23b7a5fad9f6844" +
+                "b22c97559e2723c7cbbd3fe4fc8d9a0744652a83e72a9c461876af4d7ef1a117",
+            primeros.toHexString(),
+        )
+    }
+
     @Test
     fun bytesAleatoriosDaLaCantidadPedidaYNoSeRepite() {
         val uno = bytesAleatorios(32)

@@ -14,7 +14,7 @@ private const val VERSION_ARGON2 = 0x13u
  * Parámetros de la KDF de una base nueva: Argon2id con 64 MiB, 2 iteraciones y 2 hilos, como KeePassXC. Resiste
  * mejor que AES-KDF los ataques con tarjetas gráficas porque exige memoria. La sal se renueva al guardar.
  */
-private fun parametrosArgon2id(): ByteArray = escribirDiccionarioVariante(
+internal fun parametrosArgon2id(): ByteArray = escribirDiccionarioVariante(
     linkedMapOf(
         "\$UUID" to ARGON2ID_UUID.chunked(2).map { it.toInt(16).toByte() }.toByteArray(),
         "S" to bytesAleatorios(32),

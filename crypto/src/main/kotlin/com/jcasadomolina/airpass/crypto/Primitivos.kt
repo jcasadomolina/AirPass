@@ -7,6 +7,7 @@ import javax.crypto.Mac
 import javax.crypto.spec.IvParameterSpec
 import javax.crypto.spec.SecretKeySpec
 import org.bouncycastle.crypto.engines.ChaCha7539Engine
+import org.bouncycastle.crypto.engines.Salsa20Engine
 import org.bouncycastle.crypto.params.KeyParameter
 import org.bouncycastle.crypto.params.ParametersWithIV
 
@@ -68,6 +69,27 @@ class FlujoChaCha20(clave: ByteArray, nonce: ByteArray, contador: Int = 0) {
         motor.skip(contador * 64L)
     }
 
+    fun aplicar(datos: ByteArray): ByteArray {
+        val salida = ByteArray(datos.size)
+        motor.processBytes(datos, 0, datos.size, salida, 0)
+        return salida
+    }
+}
+
+/**
+ * Cifrado de flujo Salsa20, el que usan los ficheros KDBX 3 para las contraseñas del XML. Como FlujoChaCha20, guarda
+ * la posición entre llamadas y usa la implementación de BouncyCastle en todas las plataformas.
+ */
+class FlujoSalsa20(clave: ByteArray, nonce: ByteArray) {
+    private val motor = Salsa20Engine()
+
+    init {
+        require(clave.size == 32) { "La clave de Salsa20 debe medir 32 bytes" }
+        require(nonce.size == 8) { "El nonce de Salsa20 debe medir 8 bytes" }
+        motor.init(true, ParametersWithIV(KeyParameter(clave), nonce))
+    }
+
+    /** Cifra o descifra `datos` con el siguiente trozo del flujo. */
     fun aplicar(datos: ByteArray): ByteArray {
         val salida = ByteArray(datos.size)
         motor.processBytes(datos, 0, datos.size, salida, 0)
