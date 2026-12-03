@@ -504,7 +504,7 @@ private fun PantallaEntradas(
     var paraBorrar by remember { mutableStateOf<Entrada?>(null) }
     var estadoGuardar by remember { mutableStateOf(EstadoAccion.Reposo) }
     val guardando = estadoGuardar == EstadoAccion.Trabajando
-    var aviso by remember { mutableStateOf<String?>(null) }
+    var aviso by remember { mutableStateOf(if (sesion.base.desdeKdbx3) AVISO_KDBX3 else null) }
     var error by remember { mutableStateOf<String?>(null) }
     val ambito = rememberCoroutineScope()
 

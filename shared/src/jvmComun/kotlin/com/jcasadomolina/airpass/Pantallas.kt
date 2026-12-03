@@ -42,6 +42,10 @@ import com.jcasadomolina.airpass.core.estimarBits
 
 val ANCHO_MAXIMO = 440.dp
 
+/** Aviso al abrir una base del formato anterior: el primer guardado la convierte. */
+const val AVISO_KDBX3 = "Esta base está en el formato antiguo KDBX 3.1. Al guardar, AirPass la escribirá en KDBX 4 con " +
+    "Argon2id, más resistente; Keepass2Android, KeePass y KeePassXC la siguen abriendo."
+
 /**
  * Pantalla de apertura común. El logo da un salto cuando `estado` pasa a Hecho. Cada plataforma
  * pone cómo se elige el fichero (`alElegir`) y cómo se abre: `alAbrir` recibe la contraseña, que debe borrar.
