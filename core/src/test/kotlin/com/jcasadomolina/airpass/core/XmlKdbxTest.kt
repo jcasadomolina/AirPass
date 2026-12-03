@@ -88,6 +88,6 @@ class XmlKdbxTest {
     fun rechazaUnCifradoInternoDesconocido() {
         val xml = "<KeePassFile><Root><Group/></Root></KeePassFile>"
 
-        assertFailsWith<IllegalArgumentException> { leerXmlKdbx(contenidoCon(xml, cifradoInterno = 2)) }
+        assertFailsWith<IllegalArgumentException> { leerXmlKdbx(contenidoCon(xml, cifradoInterno = 7)) }
     }
 }

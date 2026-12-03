@@ -32,6 +32,7 @@ private const val DATOS_PUBLICOS = 12
 
 fun leerCabeceraKdbx(datos: ByteArray): CabeceraKdbx {
     val version = leerVersionKdbx(datos)
+    require(version.mayor == 4) { "La cabecera no es de KDBX 4" }
 
     val lector = ByteBuffer.wrap(datos).order(ByteOrder.LITTLE_ENDIAN)
     lector.position(12)

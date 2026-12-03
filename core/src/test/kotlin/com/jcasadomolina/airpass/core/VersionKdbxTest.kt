@@ -30,10 +30,11 @@ class VersionKdbxTest {
     }
 
     @Test
-    fun rechazaUnaVersionMayorDistintaDe4() {
-        val kdbx3 = fichero.copyOf()
-        kdbx3[10] = 0x03
+    fun aceptaKdbx3Y4PeroRechazaOtrasVersiones() {
+        val kdbx3 = fichero.copyOf().also { it[10] = 0x03 }
+        val kdbx2 = fichero.copyOf().also { it[10] = 0x02 }
 
-        assertFailsWith<IllegalArgumentException> { leerVersionKdbx(kdbx3) }
+        assertEquals(3, leerVersionKdbx(kdbx3).mayor)
+        assertFailsWith<IllegalArgumentException> { leerVersionKdbx(kdbx2) }
     }
 }

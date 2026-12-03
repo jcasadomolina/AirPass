@@ -52,6 +52,8 @@ class BaseDeDatos internal constructor(
     internal val protegidos: IdentityHashMap<Element, ByteArray>,
     // Permite guardar sin volver a pedir la contraseña. De ella no se puede obtener la contraseña.
     internal val claveCompuesta: ByteArray,
+    // true si se abrió de un fichero KDBX 3.1: al guardar se escribirá como KDBX 4.
+    val desdeKdbx3: Boolean = false,
 ) {
     var raiz: Grupo = construirArbol(documento, protegidos)
         private set
@@ -198,9 +200,10 @@ internal fun rechazarDtd(xml: ByteArray) {
 }
 
 internal fun leerXmlKdbx(contenido: ContenidoKdbx): XmlLeido {
-    // shortcut: solo ChaCha20; Salsa20 (2) lo usan los ficheros KDBX 3, que no se leen.
-    require(contenido.cifradoInterno == CHACHA20_INTERNO) {
-        "Cifrado interno no compatible: ${contenido.cifradoInterno}"
+    val descifrar: (ByteArray) -> ByteArray = when (contenido.cifradoInterno) {
+        CHACHA20_INTERNO -> flujoInterno(contenido.claveInterna)::aplicar
+        SALSA20_INTERNO -> flujoSalsa20(contenido.claveInterna)::aplicar
+        else -> throw IllegalArgumentException("Cifrado interno no compatible: ${contenido.cifradoInterno}")
     }
 
     // Sin DTD no hay entidades externas: un XML no puede hacer leer ficheros del disco (XXE).
@@ -224,10 +227,9 @@ internal fun leerXmlKdbx(contenido: ContenidoKdbx): XmlLeido {
 
     // El cifrado interno es un único flujo para todo el documento: los valores protegidos
     // se descifran en el orden en que aparecen, incluidos los del historial.
-    val flujo = flujoInterno(contenido.claveInterna)
     val descifrados = IdentityHashMap<Element, ByteArray>()
     for (elemento in documento.documentElement.protegidosDentro()) {
-        descifrados[elemento] = flujo.aplicar(Base64.getDecoder().decode(elemento.textContent))
+        descifrados[elemento] = descifrar(Base64.getDecoder().decode(elemento.textContent))
     }
 
     return XmlLeido(construirArbol(documento, descifrados), documento, descifrados)
@@ -249,6 +251,7 @@ fun abrirKdbxConClave(datos: ByteArray, compuesta: ByteArray): BaseDeDatos {
 }
 
 internal fun abrirConCompuesta(datos: ByteArray, compuesta: ByteArray): BaseDeDatos {
+    if (leerVersionKdbx(datos).mayor == 3) return abrirKdbx3(datos, compuesta)
     val cabecera = leerCabeceraKdbx(datos)
     val claves = derivarClavesConCompuesta(datos, cabecera, compuesta)
     try {
