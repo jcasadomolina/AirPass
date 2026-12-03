@@ -388,7 +388,7 @@ private fun PantallaEntradas(
     var version by remember { mutableIntStateOf(0) }
     val raiz = remember(version) { base.raiz }
 
-    var aviso by remember { mutableStateOf<String?>(null) }
+    var aviso by remember { mutableStateOf(if (sesion.base.desdeKdbx3) AVISO_KDBX3 else null) }
     var error by remember { mutableStateOf<String?>(null) }
     var estadoGuardar by remember { mutableStateOf(EstadoAccion.Reposo) }
     val guardando = estadoGuardar == EstadoAccion.Trabajando

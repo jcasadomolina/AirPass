@@ -22,8 +22,11 @@ internal fun leerFecha(texto: String?): Instant? {
     return runCatching { Instant.parse(texto) }.getOrNull()
 }
 
-internal fun ahora(): String =
-    Base64.getEncoder().encodeToString(enteroLe(Instant.now().epochSecond + SEGUNDOS_DEL_ANO_1_A_1970))
+internal fun ahora(): String = fechaKdbx(Instant.now())
+
+/** Una fecha como la escribe KDBX 4: segundos desde el año 1 en un entero de 64 bits, en Base64. */
+internal fun fechaKdbx(instante: Instant): String =
+    Base64.getEncoder().encodeToString(enteroLe(instante.epochSecond + SEGUNDOS_DEL_ANO_1_A_1970))
 
 internal fun Element.anadir(nombre: String, texto: String? = null): Element {
     val nuevo = ownerDocument.createElement(nombre)

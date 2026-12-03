@@ -15,7 +15,7 @@ fun leerVersionKdbx(datos: ByteArray): VersionKdbx {
     require(firma2.compareTo(0xB54BFB67.toInt()) == 0) {"El valor de firma2 no es correcto"}
     val menor = lector.getShort().toInt()
     val mayor = lector.getShort().toInt()
-    require(mayor.compareTo(4) == 0) {"El valor mayor no es 4"}
+    require(mayor == 3 || mayor == 4) { "Este fichero usa un formato de KeePass que AirPass no admite (KDBX $mayor)." }
 
     return VersionKdbx(mayor = mayor, menor = menor)
 }
