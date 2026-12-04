@@ -1,0 +1,86 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Las capas de un fichero .kdbx · AirPass</title>
+  <link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Geist:wght@400;500;600&family=Geist+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    body { font-family: 'Geist', system-ui, sans-serif; background: #f1f0ed; color: #151515; min-height: 100vh; display: flex; align-items: center; justify-content: center; padding: 3rem 2rem; }
+    .frame { max-width: 1200px; width: 100%; }
+    .diagram-container { width: 100%; overflow-x: auto; }
+    .eyebrow { font-family: 'Geist Mono', ui-monospace, monospace; font-size: 0.66rem; font-weight: 500; letter-spacing: 0.18em; text-transform: uppercase; color: #5f5e5a; margin-bottom: 0.5rem; }
+    h1 { font-family: 'Instrument Serif', serif; font-size: clamp(1.5rem, 2.4vw + 0.75rem, 2rem); font-weight: 400; letter-spacing: -0.02em; line-height: 1.15; color: #151515; margin-bottom: 1.5rem; }
+    svg { width: 100%; min-width: 1000px; display: block; }
+    @media print {
+      .diagram-container { overflow-x: visible; }
+      svg { min-width: 0; }
+    }
+  </style>
+</head>
+<body>
+  <div class="frame">
+    <p class="eyebrow">Axonométrico explotado · AirPass</p>
+    <h1>Las capas de un fichero .kdbx</h1>
+    <div class="diagram-container">
+      <svg viewBox="0 0 1000 664" xmlns="http://www.w3.org/2000/svg" role="img" aria-labelledby="capas-kdbx-title capas-kdbx-desc">
+        <title id="capas-kdbx-title">Las capas de un fichero .kdbx</title>
+        <desc id="capas-kdbx-desc">Vista explotada de un fichero KDBX 4: cabecera y bloques autenticados con HMAC, cifrado del fichero, compresión, XML de la base y, como capa focal, las contraseñas con su cifrado interno.</desc>
+        <defs>
+          <marker id="arrow" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto"><polygon points="0 0, 8 3, 0 6" fill="#5f5e5a"/></marker>
+          <marker id="arrow-accent" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto"><polygon points="0 0, 8 3, 0 6" fill="#167a47"/></marker>
+          <marker id="arrow-link" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto"><polygon points="0 0, 8 3, 0 6" fill="#2e5aa8"/></marker>
+          
+        </defs>
+        <rect width="100%" height="100%" fill="#f1f0ed"/>
+<g data-exploded data-origin="336 440" data-gap="80">
+<line data-role="trace" x1="183.03" y1="504" x2="183.03" y2="136" stroke="rgba(21,21,21,0.30)" stroke-width="0.8" stroke-dasharray="4,3"/><line data-role="trace" x1="488.97" y1="504" x2="488.97" y2="136" stroke="rgba(21,21,21,0.30)" stroke-width="0.8" stroke-dasharray="4,3"/>
+<g data-part="bloques" data-name="Cabecera y bloques" data-rect="0 0 160 160 12" data-z="0" data-t="16" data-level="0">
+<path data-role="silhouette" d="M 183.03 504 A 16.97 8.49 0 0 1 188 498 L 324 430 A 16.97 8.49 0 0 1 348 430 L 484 498 A 16.97 8.49 0 0 1 488.97 504 L 488.97 520 A 16.97 8.49 0 0 1 484 526 L 348 594 A 16.97 8.49 0 0 1 324 594 L 188 526 A 16.97 8.49 0 0 1 183.03 520 Z" fill="#ffffff"/>
+<path d="M 183.03 504 A 16.97 8.49 0 0 0 188 510 L 324 578 A 16.97 8.49 0 0 0 336 580.49 L 336 596.49 A 16.97 8.49 0 0 1 324 594 L 188 526 A 16.97 8.49 0 0 1 183.03 520 Z" fill="rgba(21,21,21,0.07)"/>
+<path d="M 336 580.49 A 16.97 8.49 0 0 0 348 578 L 484 510 A 16.97 8.49 0 0 0 488.97 504 L 488.97 520 A 16.97 8.49 0 0 1 484 526 L 348 594 A 16.97 8.49 0 0 1 336 596.49 Z" fill="rgba(21,21,21,0.15)"/>
+<path d="M 183.03 504 A 16.97 8.49 0 0 0 188 510 L 324 578 A 16.97 8.49 0 0 0 348 578 L 484 510 A 16.97 8.49 0 0 0 488.97 504" fill="none" stroke="rgba(21,21,21,0.55)" stroke-width="0.8"/>
+<path d="M 183.03 504 A 16.97 8.49 0 0 1 188 498 L 324 430 A 16.97 8.49 0 0 1 348 430 L 484 498 A 16.97 8.49 0 0 1 488.97 504 L 488.97 520 A 16.97 8.49 0 0 1 484 526 L 348 594 A 16.97 8.49 0 0 1 324 594 L 188 526 A 16.97 8.49 0 0 1 183.03 520 Z" fill="none" stroke="#151515" stroke-width="1.2" stroke-linejoin="round"/>
+<g data-role="label"><line data-role="leader" x1="494.97" y1="512" x2="540.97" y2="512" stroke="rgba(21,21,21,0.40)" stroke-width="0.8"/><circle cx="488.97" cy="512" r="2" fill="#151515"/><text data-role="name" x="552.97" y="511" fill="#151515" font-size="16" font-weight="600" font-family="'Geist', system-ui, sans-serif">Cabecera y bloques</text><text x="552.97" y="527" fill="#5f5e5a" font-size="10" font-family="'Geist Mono', ui-monospace, monospace" letter-spacing="0.08em">SHA-256 · HMAC por bloque</text></g>
+</g>
+<g data-part="cifrado" data-name="Cifrado del fichero" data-rect="0 0 160 160 12" data-z="96" data-t="16" data-level="1">
+<path data-role="silhouette" d="M 183.03 408 A 16.97 8.49 0 0 1 188 402 L 324 334 A 16.97 8.49 0 0 1 348 334 L 484 402 A 16.97 8.49 0 0 1 488.97 408 L 488.97 424 A 16.97 8.49 0 0 1 484 430 L 348 498 A 16.97 8.49 0 0 1 324 498 L 188 430 A 16.97 8.49 0 0 1 183.03 424 Z" fill="#ffffff"/>
+<path d="M 183.03 408 A 16.97 8.49 0 0 0 188 414 L 324 482 A 16.97 8.49 0 0 0 336 484.49 L 336 500.49 A 16.97 8.49 0 0 1 324 498 L 188 430 A 16.97 8.49 0 0 1 183.03 424 Z" fill="rgba(21,21,21,0.07)"/>
+<path d="M 336 484.49 A 16.97 8.49 0 0 0 348 482 L 484 414 A 16.97 8.49 0 0 0 488.97 408 L 488.97 424 A 16.97 8.49 0 0 1 484 430 L 348 498 A 16.97 8.49 0 0 1 336 500.49 Z" fill="rgba(21,21,21,0.15)"/>
+<path d="M 183.03 408 A 16.97 8.49 0 0 0 188 414 L 324 482 A 16.97 8.49 0 0 0 348 482 L 484 414 A 16.97 8.49 0 0 0 488.97 408" fill="none" stroke="rgba(21,21,21,0.55)" stroke-width="0.8"/>
+<path d="M 183.03 408 A 16.97 8.49 0 0 1 188 402 L 324 334 A 16.97 8.49 0 0 1 348 334 L 484 402 A 16.97 8.49 0 0 1 488.97 408 L 488.97 424 A 16.97 8.49 0 0 1 484 430 L 348 498 A 16.97 8.49 0 0 1 324 498 L 188 430 A 16.97 8.49 0 0 1 183.03 424 Z" fill="none" stroke="#151515" stroke-width="1.2" stroke-linejoin="round"/>
+<g data-role="label"><line data-role="leader" x1="494.97" y1="416" x2="540.97" y2="416" stroke="rgba(21,21,21,0.40)" stroke-width="0.8"/><circle cx="488.97" cy="416" r="2" fill="#151515"/><text data-role="name" x="552.97" y="415" fill="#151515" font-size="16" font-weight="600" font-family="'Geist', system-ui, sans-serif">Cifrado del fichero</text><text x="552.97" y="431" fill="#5f5e5a" font-size="10" font-family="'Geist Mono', ui-monospace, monospace" letter-spacing="0.08em">AES-256-CBC o ChaCha20</text></g>
+</g>
+<g data-part="compresion" data-name="Compresión" data-rect="0 0 160 160 12" data-z="192" data-t="16" data-level="2">
+<path data-role="silhouette" d="M 183.03 312 A 16.97 8.49 0 0 1 188 306 L 324 238 A 16.97 8.49 0 0 1 348 238 L 484 306 A 16.97 8.49 0 0 1 488.97 312 L 488.97 328 A 16.97 8.49 0 0 1 484 334 L 348 402 A 16.97 8.49 0 0 1 324 402 L 188 334 A 16.97 8.49 0 0 1 183.03 328 Z" fill="#ffffff"/>
+<path d="M 183.03 312 A 16.97 8.49 0 0 0 188 318 L 324 386 A 16.97 8.49 0 0 0 336 388.49 L 336 404.49 A 16.97 8.49 0 0 1 324 402 L 188 334 A 16.97 8.49 0 0 1 183.03 328 Z" fill="rgba(21,21,21,0.07)"/>
+<path d="M 336 388.49 A 16.97 8.49 0 0 0 348 386 L 484 318 A 16.97 8.49 0 0 0 488.97 312 L 488.97 328 A 16.97 8.49 0 0 1 484 334 L 348 402 A 16.97 8.49 0 0 1 336 404.49 Z" fill="rgba(21,21,21,0.15)"/>
+<path d="M 183.03 312 A 16.97 8.49 0 0 0 188 318 L 324 386 A 16.97 8.49 0 0 0 348 386 L 484 318 A 16.97 8.49 0 0 0 488.97 312" fill="none" stroke="rgba(21,21,21,0.55)" stroke-width="0.8"/>
+<path d="M 183.03 312 A 16.97 8.49 0 0 1 188 306 L 324 238 A 16.97 8.49 0 0 1 348 238 L 484 306 A 16.97 8.49 0 0 1 488.97 312 L 488.97 328 A 16.97 8.49 0 0 1 484 334 L 348 402 A 16.97 8.49 0 0 1 324 402 L 188 334 A 16.97 8.49 0 0 1 183.03 328 Z" fill="none" stroke="#151515" stroke-width="1.2" stroke-linejoin="round"/>
+<g data-role="label"><line data-role="leader" x1="494.97" y1="320" x2="540.97" y2="320" stroke="rgba(21,21,21,0.40)" stroke-width="0.8"/><circle cx="488.97" cy="320" r="2" fill="#151515"/><text data-role="name" x="552.97" y="319" fill="#151515" font-size="16" font-weight="600" font-family="'Geist', system-ui, sans-serif">Compresión</text><text x="552.97" y="335" fill="#5f5e5a" font-size="10" font-family="'Geist Mono', ui-monospace, monospace" letter-spacing="0.08em">GZip</text></g>
+</g>
+<g data-part="xml" data-name="XML de la base" data-rect="0 0 160 160 12" data-z="288" data-t="16" data-level="3">
+<path data-role="silhouette" d="M 183.03 216 A 16.97 8.49 0 0 1 188 210 L 324 142 A 16.97 8.49 0 0 1 348 142 L 484 210 A 16.97 8.49 0 0 1 488.97 216 L 488.97 232 A 16.97 8.49 0 0 1 484 238 L 348 306 A 16.97 8.49 0 0 1 324 306 L 188 238 A 16.97 8.49 0 0 1 183.03 232 Z" fill="#ffffff"/>
+<path d="M 183.03 216 A 16.97 8.49 0 0 0 188 222 L 324 290 A 16.97 8.49 0 0 0 336 292.49 L 336 308.49 A 16.97 8.49 0 0 1 324 306 L 188 238 A 16.97 8.49 0 0 1 183.03 232 Z" fill="rgba(21,21,21,0.07)"/>
+<path d="M 336 292.49 A 16.97 8.49 0 0 0 348 290 L 484 222 A 16.97 8.49 0 0 0 488.97 216 L 488.97 232 A 16.97 8.49 0 0 1 484 238 L 348 306 A 16.97 8.49 0 0 1 336 308.49 Z" fill="rgba(21,21,21,0.15)"/>
+<path d="M 183.03 216 A 16.97 8.49 0 0 0 188 222 L 324 290 A 16.97 8.49 0 0 0 348 290 L 484 222 A 16.97 8.49 0 0 0 488.97 216" fill="none" stroke="rgba(21,21,21,0.55)" stroke-width="0.8"/>
+<path d="M 183.03 216 A 16.97 8.49 0 0 1 188 210 L 324 142 A 16.97 8.49 0 0 1 348 142 L 484 210 A 16.97 8.49 0 0 1 488.97 216 L 488.97 232 A 16.97 8.49 0 0 1 484 238 L 348 306 A 16.97 8.49 0 0 1 324 306 L 188 238 A 16.97 8.49 0 0 1 183.03 232 Z" fill="none" stroke="#151515" stroke-width="1.2" stroke-linejoin="round"/>
+<g data-role="label"><line data-role="leader" x1="494.97" y1="224" x2="540.97" y2="224" stroke="rgba(21,21,21,0.40)" stroke-width="0.8"/><circle cx="488.97" cy="224" r="2" fill="#151515"/><text data-role="name" x="552.97" y="223" fill="#151515" font-size="16" font-weight="600" font-family="'Geist', system-ui, sans-serif">XML de la base</text><text x="552.97" y="239" fill="#5f5e5a" font-size="10" font-family="'Geist Mono', ui-monospace, monospace" letter-spacing="0.08em">grupos · entradas · historial</text></g>
+</g>
+<g data-part="contrasenas" data-name="Contraseñas" data-rect="0 0 160 160 12" data-z="384" data-t="16" data-level="4" data-focal>
+<path data-role="silhouette" d="M 183.03 120 A 16.97 8.49 0 0 1 188 114 L 324 46 A 16.97 8.49 0 0 1 348 46 L 484 114 A 16.97 8.49 0 0 1 488.97 120 L 488.97 136 A 16.97 8.49 0 0 1 484 142 L 348 210 A 16.97 8.49 0 0 1 324 210 L 188 142 A 16.97 8.49 0 0 1 183.03 136 Z" fill="#ffffff"/>
+<path d="M 348 194 A 16.97 8.49 0 0 1 324 194 L 188 126 A 16.97 8.49 0 0 1 188 114 L 324 46 A 16.97 8.49 0 0 1 348 46 L 484 114 A 16.97 8.49 0 0 1 484 126 Z" fill="rgba(22,122,71,0.10)"/>
+<path d="M 183.03 120 A 16.97 8.49 0 0 0 188 126 L 324 194 A 16.97 8.49 0 0 0 336 196.49 L 336 212.49 A 16.97 8.49 0 0 1 324 210 L 188 142 A 16.97 8.49 0 0 1 183.03 136 Z" fill="rgba(22,122,71,0.20)"/>
+<path d="M 336 196.49 A 16.97 8.49 0 0 0 348 194 L 484 126 A 16.97 8.49 0 0 0 488.97 120 L 488.97 136 A 16.97 8.49 0 0 1 484 142 L 348 210 A 16.97 8.49 0 0 1 336 212.49 Z" fill="rgba(22,122,71,0.32)"/>
+<path d="M 183.03 120 A 16.97 8.49 0 0 0 188 126 L 324 194 A 16.97 8.49 0 0 0 348 194 L 484 126 A 16.97 8.49 0 0 0 488.97 120" fill="none" stroke="rgba(22,122,71,0.70)" stroke-width="0.8"/>
+<path d="M 183.03 120 A 16.97 8.49 0 0 1 188 114 L 324 46 A 16.97 8.49 0 0 1 348 46 L 484 114 A 16.97 8.49 0 0 1 488.97 120 L 488.97 136 A 16.97 8.49 0 0 1 484 142 L 348 210 A 16.97 8.49 0 0 1 324 210 L 188 142 A 16.97 8.49 0 0 1 183.03 136 Z" fill="none" stroke="#167a47" stroke-width="1.2" stroke-linejoin="round"/>
+<g data-role="label"><line data-role="leader" x1="494.97" y1="128" x2="540.97" y2="128" stroke="rgba(22,122,71,0.60)" stroke-width="0.8"/><circle cx="488.97" cy="128" r="2" fill="#167a47"/><text data-role="name" x="552.97" y="127" fill="#151515" font-size="16" font-weight="600" font-family="'Geist', system-ui, sans-serif">Contraseñas</text><text x="552.97" y="143" fill="#167a47" font-size="10" font-family="'Geist Mono', ui-monospace, monospace" letter-spacing="0.08em">ChaCha20 interno</text></g>
+</g>
+</g>
+<text x="176" y="636" fill="#5f5e5a" font-size="8" font-family="'Geist Mono', ui-monospace, monospace" letter-spacing="0.18em">AL GUARDAR</text><text x="264" y="636" fill="#5f5e5a" font-size="14" font-family="'Instrument Serif', serif" font-style="italic">los datos bajan de arriba abajo; al abrir se recorren al revés: primero se autentica y solo después se descifra.</text>
+      </svg>
+    </div>
+  </div>
+</body>
+</html>

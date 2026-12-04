@@ -1,0 +1,131 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Arquitectura de AirPass · AirPass</title>
+  <link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Geist:wght@400;500;600&family=Geist+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    body { font-family: 'Geist', system-ui, sans-serif; background: #f1f0ed; color: #151515; min-height: 100vh; display: flex; align-items: center; justify-content: center; padding: 3rem 2rem; }
+    .frame { max-width: 1200px; width: 100%; }
+    .diagram-container { width: 100%; overflow-x: auto; }
+    .eyebrow { font-family: 'Geist Mono', ui-monospace, monospace; font-size: 0.66rem; font-weight: 500; letter-spacing: 0.18em; text-transform: uppercase; color: #5f5e5a; margin-bottom: 0.5rem; }
+    h1 { font-family: 'Instrument Serif', serif; font-size: clamp(1.5rem, 2.4vw + 0.75rem, 2rem); font-weight: 400; letter-spacing: -0.02em; line-height: 1.15; color: #151515; margin-bottom: 1.5rem; }
+    svg { width: 100%; min-width: 960px; display: block; }
+    @media print {
+      .diagram-container { overflow-x: visible; }
+      svg { min-width: 0; }
+    }
+  </style>
+</head>
+<body>
+  <div class="frame">
+    <p class="eyebrow">Arquitectura · AirPass</p>
+    <h1>Arquitectura de AirPass</h1>
+    <div class="diagram-container">
+      <svg viewBox="0 0 960 600" xmlns="http://www.w3.org/2000/svg" role="img" aria-labelledby="arquitectura-title arquitectura-desc">
+        <title id="arquitectura-title">Arquitectura de AirPass</title>
+        <desc id="arquitectura-desc">Las apps de Windows y Android comparten la interfaz, que usa el núcleo KDBX y su criptografía; el núcleo guarda la base cifrada en un fichero, en un servidor WebDAV o la sincroniza con otro dispositivo.</desc>
+        <defs>
+          <marker id="arrow" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto"><polygon points="0 0, 8 3, 0 6" fill="#5f5e5a"/></marker>
+          <marker id="arrow-accent" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto"><polygon points="0 0, 8 3, 0 6" fill="#167a47"/></marker>
+          <marker id="arrow-link" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto"><polygon points="0 0, 8 3, 0 6" fill="#2e5aa8"/></marker>
+          
+        </defs>
+        <rect width="100%" height="100%" fill="#f1f0ed"/>
+<rect x="24" y="144" width="368" height="240" rx="8" fill="rgba(21,21,21,0.02)" stroke="rgba(21,21,21,0.10)" stroke-width="0.8"/>
+<rect x="154" y="148" width="108" height="12" rx="2" fill="#f1f0ed"/>
+<text x="208" y="157" fill="#6b6a65" font-size="7" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle" letter-spacing="0.14em">FRONTEND · COMPOSE</text>
+<rect x="408" y="208" width="176" height="272" rx="8" fill="rgba(21,21,21,0.02)" stroke="rgba(21,21,21,0.10)" stroke-width="0.8"/>
+<rect x="454" y="212" width="84" height="12" rx="2" fill="#f1f0ed"/>
+<text x="496" y="221" fill="#6b6a65" font-size="7" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle" letter-spacing="0.14em">BACKEND LOCAL</text>
+<rect x="720" y="96" width="192" height="224" rx="8" fill="rgba(21,21,21,0.02)" stroke="rgba(21,21,21,0.10)" stroke-width="0.8"/>
+<rect x="796" y="100" width="40" height="12" rx="2" fill="#f1f0ed"/>
+<text x="816" y="109" fill="#6b6a65" font-size="7" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle" letter-spacing="0.14em">DATOS</text>
+<path d="M 184,208 H 200 Q 208,208 208,216 V 252 Q 208,260 216,260 H 232" fill="none" stroke="#5f5e5a" stroke-width="1.2" marker-end="url(#arrow)"/>
+<path d="M 184,336 H 200 Q 208,336 208,328 V 292 Q 208,284 216,284 H 232" fill="none" stroke="#5f5e5a" stroke-width="1.2" marker-end="url(#arrow)"/>
+<path d="M 376,272 H 424" fill="none" stroke="#167a47" stroke-width="1.4" marker-end="url(#arrow-accent)"/>
+<path d="M 496,304 V 400" fill="none" stroke="#5f5e5a" stroke-width="1.2" marker-end="url(#arrow)"/>
+<path d="M 568,256 H 644 Q 652,256 652,248 V 168 Q 652,160 660,160 H 736" fill="none" stroke="#5f5e5a" stroke-width="1.2" marker-end="url(#arrow)"/>
+<path d="M 568,272 H 736" fill="none" stroke="#2e5aa8" stroke-width="1.2" marker-end="url(#arrow-link)"/>
+<path d="M 568,288 H 644 Q 652,288 652,296 V 392 Q 652,400 660,400 H 736" fill="none" stroke="#5f5e5a" stroke-width="1" stroke-dasharray="4,3" marker-end="url(#arrow)"/>
+<rect x="512" y="346" width="48" height="12" rx="2" fill="#f1f0ed"/>
+<text x="536" y="355" fill="#5f5e5a" font-size="8" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle" letter-spacing="0.08em">CLAVES</text>
+<rect x="664" y="202" width="48" height="12" rx="2" fill="#f1f0ed"/>
+<text x="688" y="211" fill="#5f5e5a" font-size="8" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle" letter-spacing="0.08em">GUARDA</text>
+<rect x="676" y="252" width="40" height="12" rx="2" fill="#f1f0ed"/>
+<text x="696" y="261" fill="#2e5aa8" font-size="8" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle" letter-spacing="0.08em">HTTPS</text>
+<rect x="662" y="338" width="60" height="12" rx="2" fill="#f1f0ed"/>
+<text x="692" y="347" fill="#5f5e5a" font-size="8" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle" letter-spacing="0.08em">QR + GCM</text>
+<rect x="40" y="176" width="144" height="64" rx="6" fill="#f1f0ed"/>
+<rect x="40" y="176" width="144" height="64" rx="6" fill="rgba(95,94,90,0.10)" stroke="#6b6a65" stroke-width="1"/>
+<rect x="48" y="184" width="28" height="12" rx="2" fill="transparent" stroke="rgba(107,106,101,0.40)" stroke-width="0.8"/>
+<text x="62" y="193" fill="#6b6a65" font-size="7" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle" letter-spacing="0.08em">APP</text>
+<text x="112" y="212" fill="#151515" font-size="12" font-weight="600" font-family="'Geist', system-ui, sans-serif" text-anchor="middle">App de escritorio</text>
+<text x="112" y="228" fill="#5f5e5a" font-size="9" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle">Windows · Compose</text>
+<rect x="40" y="304" width="144" height="64" rx="6" fill="#f1f0ed"/>
+<rect x="40" y="304" width="144" height="64" rx="6" fill="rgba(95,94,90,0.10)" stroke="#6b6a65" stroke-width="1"/>
+<rect x="48" y="312" width="28" height="12" rx="2" fill="transparent" stroke="rgba(107,106,101,0.40)" stroke-width="0.8"/>
+<text x="62" y="321" fill="#6b6a65" font-size="7" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle" letter-spacing="0.08em">APP</text>
+<text x="112" y="340" fill="#151515" font-size="12" font-weight="600" font-family="'Geist', system-ui, sans-serif" text-anchor="middle">App de Android</text>
+<text x="112" y="356" fill="#5f5e5a" font-size="9" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle">Android 7+ · Compose</text>
+<rect x="232" y="240" width="144" height="64" rx="6" fill="#f1f0ed"/>
+<rect x="232" y="240" width="144" height="64" rx="6" fill="#ffffff" stroke="#151515" stroke-width="1"/>
+<rect x="240" y="248" width="28" height="12" rx="2" fill="transparent" stroke="rgba(21,21,21,0.40)" stroke-width="0.8"/>
+<text x="254" y="257" fill="#151515" font-size="7" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle" letter-spacing="0.08em">UI</text>
+<text x="304" y="276" fill="#151515" font-size="12" font-weight="600" font-family="'Geist', system-ui, sans-serif" text-anchor="middle">Interfaz común</text>
+<text x="304" y="292" fill="#5f5e5a" font-size="9" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle">shared · jvmComun</text>
+<rect x="424" y="240" width="144" height="64" rx="6" fill="#f1f0ed"/>
+<rect x="424" y="240" width="144" height="64" rx="6" fill="rgba(22,122,71,0.08)" stroke="#167a47" stroke-width="1"/>
+<rect x="432" y="248" width="32" height="12" rx="2" fill="transparent" stroke="rgba(22,122,71,0.50)" stroke-width="0.8"/>
+<text x="448" y="257" fill="#167a47" font-size="7" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle" letter-spacing="0.08em">CORE</text>
+<text x="496" y="276" fill="#151515" font-size="12" font-weight="600" font-family="'Geist', system-ui, sans-serif" text-anchor="middle">Núcleo KDBX</text>
+<text x="496" y="292" fill="#5f5e5a" font-size="9" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle">KDBX 3.1/4 · fusión</text>
+<rect x="424" y="400" width="144" height="64" rx="6" fill="#f1f0ed"/>
+<rect x="424" y="400" width="144" height="64" rx="6" fill="#ffffff" stroke="#151515" stroke-width="1"/>
+<rect x="432" y="408" width="44" height="12" rx="2" fill="transparent" stroke="rgba(21,21,21,0.40)" stroke-width="0.8"/>
+<text x="454" y="417" fill="#151515" font-size="7" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle" letter-spacing="0.08em">CRYPTO</text>
+<text x="496" y="436" fill="#151515" font-size="12" font-weight="600" font-family="'Geist', system-ui, sans-serif" text-anchor="middle">Criptografía</text>
+<text x="496" y="452" fill="#5f5e5a" font-size="9" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle">Argon2 · AES · GCM</text>
+<rect x="736" y="128" width="160" height="64" rx="6" fill="#f1f0ed"/>
+<rect x="736" y="128" width="160" height="64" rx="6" fill="rgba(21,21,21,0.05)" stroke="#5f5e5a" stroke-width="1"/>
+<rect x="744" y="136" width="28" height="12" rx="2" fill="transparent" stroke="rgba(95,94,90,0.50)" stroke-width="0.8"/>
+<text x="758" y="145" fill="#5f5e5a" font-size="7" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle" letter-spacing="0.08em">DB</text>
+<text x="816" y="164" fill="#151515" font-size="12" font-weight="600" font-family="'Geist', system-ui, sans-serif" text-anchor="middle">Fichero .kdbx</text>
+<text x="816" y="180" fill="#5f5e5a" font-size="9" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle">disco · Drive · OneDrive</text>
+<rect x="736" y="240" width="160" height="64" rx="6" fill="#f1f0ed"/>
+<rect x="736" y="240" width="160" height="64" rx="6" fill="rgba(21,21,21,0.03)" stroke="rgba(21,21,21,0.30)" stroke-width="1"/>
+<rect x="744" y="248" width="28" height="12" rx="2" fill="transparent" stroke="rgba(21,21,21,0.22)" stroke-width="0.8"/>
+<text x="758" y="257" fill="#6b6a65" font-size="7" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle" letter-spacing="0.08em">EXT</text>
+<text x="816" y="276" fill="#151515" font-size="12" font-weight="600" font-family="'Geist', system-ui, sans-serif" text-anchor="middle">Nextcloud / WebDAV</text>
+<text x="816" y="292" fill="#5f5e5a" font-size="9" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle">HTTPS · If-Match</text>
+<rect x="736" y="368" width="160" height="64" rx="6" fill="#f1f0ed"/>
+<rect x="736" y="368" width="160" height="64" rx="6" fill="rgba(21,21,21,0.03)" stroke="rgba(21,21,21,0.30)" stroke-width="1"/>
+<rect x="744" y="376" width="28" height="12" rx="2" fill="transparent" stroke="rgba(21,21,21,0.22)" stroke-width="0.8"/>
+<text x="758" y="385" fill="#6b6a65" font-size="7" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle" letter-spacing="0.08em">EXT</text>
+<text x="816" y="404" fill="#151515" font-size="12" font-weight="600" font-family="'Geist', system-ui, sans-serif" text-anchor="middle">Otro dispositivo</text>
+<text x="816" y="420" fill="#5f5e5a" font-size="9" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle">Wi-Fi local · QR</text>
+<line x1="40" y1="512" x2="920" y2="512" stroke="rgba(21,21,21,0.10)" stroke-width="0.8"/>
+<text x="40" y="528" fill="#5f5e5a" font-size="8" font-family="'Geist Mono', ui-monospace, monospace" letter-spacing="0.18em">LEYENDA</text>
+<rect x="40" y="544" width="14" height="10" rx="2" fill="rgba(22,122,71,0.08)" stroke="#167a47" stroke-width="1"/>
+<text x="60" y="552" fill="#5f5e5a" font-size="8.5" font-family="'Geist', system-ui, sans-serif">Núcleo</text>
+<rect x="116" y="544" width="14" height="10" rx="2" fill="rgba(95,94,90,0.10)" stroke="#6b6a65" stroke-width="1"/>
+<text x="136" y="552" fill="#5f5e5a" font-size="8.5" font-family="'Geist', system-ui, sans-serif">App</text>
+<rect x="176" y="544" width="14" height="10" rx="2" fill="#ffffff" stroke="#151515" stroke-width="1"/>
+<text x="196" y="552" fill="#5f5e5a" font-size="8.5" font-family="'Geist', system-ui, sans-serif">Módulo</text>
+<rect x="252" y="544" width="14" height="10" rx="2" fill="rgba(21,21,21,0.05)" stroke="#5f5e5a" stroke-width="1"/>
+<text x="272" y="552" fill="#5f5e5a" font-size="8.5" font-family="'Geist', system-ui, sans-serif">Base cifrada</text>
+<rect x="360" y="544" width="14" height="10" rx="2" fill="rgba(21,21,21,0.03)" stroke="rgba(21,21,21,0.30)" stroke-width="1"/>
+<text x="380" y="552" fill="#5f5e5a" font-size="8.5" font-family="'Geist', system-ui, sans-serif">Fuera de la app</text>
+<line x1="484" y1="550" x2="512" y2="550" stroke="#167a47" stroke-width="1.2" marker-end="url(#arrow-accent)"/>
+<text x="520" y="552" fill="#5f5e5a" font-size="8.5" font-family="'Geist', system-ui, sans-serif">Flujo principal</text>
+<line x1="624" y1="550" x2="652" y2="550" stroke="#2e5aa8" stroke-width="1.2" marker-end="url(#arrow-link)"/>
+<text x="660" y="552" fill="#5f5e5a" font-size="8.5" font-family="'Geist', system-ui, sans-serif">HTTPS</text>
+<line x1="712" y1="550" x2="740" y2="550" stroke="#5f5e5a" stroke-width="1.2" stroke-dasharray="4,3" marker-end="url(#arrow)"/>
+<text x="748" y="552" fill="#5f5e5a" font-size="8.5" font-family="'Geist', system-ui, sans-serif">Ocasional</text>
+      </svg>
+    </div>
+  </div>
+</body>
+</html>
