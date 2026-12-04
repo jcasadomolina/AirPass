@@ -1,0 +1,87 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Qué protege tus contraseñas, capa a capa · AirPass</title>
+  <link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Geist:wght@400;500;600&family=Geist+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    body { font-family: 'Geist', system-ui, sans-serif; background: #f1f0ed; color: #151515; min-height: 100vh; display: flex; align-items: center; justify-content: center; padding: 3rem 2rem; }
+    .frame { max-width: 1200px; width: 100%; }
+    .diagram-container { width: 100%; overflow-x: auto; }
+    .eyebrow { font-family: 'Geist Mono', ui-monospace, monospace; font-size: 0.66rem; font-weight: 500; letter-spacing: 0.18em; text-transform: uppercase; color: #5f5e5a; margin-bottom: 0.5rem; }
+    h1 { font-family: 'Instrument Serif', serif; font-size: clamp(1.5rem, 2.4vw + 0.75rem, 2rem); font-weight: 400; letter-spacing: -0.02em; line-height: 1.15; color: #151515; margin-bottom: 1.5rem; }
+    svg { width: 100%; min-width: 960px; display: block; }
+    @media print {
+      .diagram-container { overflow-x: visible; }
+      svg { min-width: 0; }
+    }
+  </style>
+</head>
+<body>
+  <div class="frame">
+    <p class="eyebrow">Capas de seguridad · AirPass</p>
+    <h1>Qué protege tus contraseñas, capa a capa</h1>
+    <div class="diagram-container">
+      <svg viewBox="0 0 960 600" xmlns="http://www.w3.org/2000/svg" role="img" aria-labelledby="capas-seguridad-title capas-seguridad-desc">
+        <title id="capas-seguridad-title">Qué protege tus contraseñas, capa a capa</title>
+        <desc id="capas-seguridad-desc">Capas de defensa de AirPass frente a quien obtiene el fichero o el dispositivo: Argon2id, cifrado autenticado, cifrado interno, bloqueo y borrado de memoria y protecciones de la plataforma, con lo que escapa de cada una y el riesgo que queda.</desc>
+        <defs>
+          <marker id="arrow" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto"><polygon points="0 0, 8 3, 0 6" fill="#5f5e5a"/></marker>
+          <marker id="arrow-accent" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto"><polygon points="0 0, 8 3, 0 6" fill="#167a47"/></marker>
+          <marker id="arrow-link" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto"><polygon points="0 0, 8 3, 0 6" fill="#2e5aa8"/></marker>
+          
+        </defs>
+        <rect width="100%" height="100%" fill="#f1f0ed"/>
+<line x1="72" y1="136" x2="72" y2="440" stroke="#5f5e5a" stroke-width="1.2" marker-end="url(#arrow)"/>
+<text x="72" y="120" fill="#5f5e5a" font-size="8" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle" letter-spacing="0.18em">ATAQUE</text>
+<rect x="120" y="48" width="760" height="56" rx="6" fill="#f1f0ed"/>
+<rect x="120" y="48" width="760" height="56" rx="6" fill="rgba(95,94,90,0.10)" stroke="#6b6a65" stroke-width="1"/>
+<rect x="128" y="56" width="48" height="12" rx="2" fill="transparent" stroke="rgba(107,106,101,0.40)" stroke-width="0.8"/>
+<text x="152" y="65" fill="#6b6a65" font-size="7" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle" letter-spacing="0.08em">AMENAZA</text>
+<text x="500" y="78" fill="#151515" font-size="12" font-weight="600" font-family="'Geist', system-ui, sans-serif" text-anchor="middle">Alguien obtiene tu fichero .kdbx o tu dispositivo</text>
+<path d="M 500,104 V 128" fill="none" stroke="#5f5e5a" stroke-width="1.2" marker-end="url(#arrow)"/>
+<rect x="120" y="128" width="760" height="64" fill="#ffffff"/>
+<text x="136" y="164" fill="#5f5e5a" font-size="9" font-family="'Geist Mono', ui-monospace, monospace" letter-spacing="0.18em">L1</text>
+<text x="176" y="165" fill="#151515" font-size="15" font-weight="600" font-family="'Geist', system-ui, sans-serif">Contraseña + Argon2id</text>
+<text x="864" y="156" fill="#151515" font-size="10" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="end">cada intento cuesta 64 MiB y tiempo</text>
+<text x="864" y="174" fill="#6b6a65" font-size="10" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="end">escapa: una contraseña corta o repetida</text>
+<rect x="120" y="192" width="760" height="64" fill="rgba(22,122,71,0.08)"/>
+<text x="136" y="228" fill="#167a47" font-size="9" font-family="'Geist Mono', ui-monospace, monospace" letter-spacing="0.18em">L2</text>
+<text x="176" y="229" fill="#151515" font-size="15" font-weight="600" font-family="'Geist', system-ui, sans-serif">Cifrado autenticado</text>
+<text x="864" y="220" fill="#151515" font-size="10" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="end">AES-256 o ChaCha20 · HMAC por bloque</text>
+<text x="864" y="238" fill="#167a47" font-size="10" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="end">escapa: con la base abierta, todo está en memoria</text>
+<line x1="120" y1="192" x2="880" y2="192" stroke="rgba(21,21,21,0.12)" stroke-width="1"/>
+<rect x="120" y="256" width="760" height="64" fill="#ffffff"/>
+<text x="136" y="292" fill="#5f5e5a" font-size="9" font-family="'Geist Mono', ui-monospace, monospace" letter-spacing="0.18em">L3</text>
+<text x="176" y="293" fill="#151515" font-size="15" font-weight="600" font-family="'Geist', system-ui, sans-serif">Cifrado interno</text>
+<text x="864" y="284" fill="#151515" font-size="10" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="end">contraseñas con ChaCha20 dentro del XML</text>
+<text x="864" y="302" fill="#6b6a65" font-size="10" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="end">escapa: al mostrar o copiar una contraseña</text>
+<line x1="120" y1="256" x2="880" y2="256" stroke="rgba(21,21,21,0.12)" stroke-width="1"/>
+<rect x="120" y="320" width="760" height="64" fill="#e6e5e1"/>
+<text x="136" y="356" fill="#5f5e5a" font-size="9" font-family="'Geist Mono', ui-monospace, monospace" letter-spacing="0.18em">L4</text>
+<text x="176" y="357" fill="#151515" font-size="15" font-weight="600" font-family="'Geist', system-ui, sans-serif">Bloqueo y borrado</text>
+<text x="864" y="348" fill="#151515" font-size="10" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="end">bloqueo automático · portapapeles 12 s</text>
+<text x="864" y="366" fill="#6b6a65" font-size="10" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="end">escapa: un programa con tus mismos permisos</text>
+<line x1="120" y1="320" x2="880" y2="320" stroke="rgba(21,21,21,0.12)" stroke-width="1"/>
+<rect x="120" y="384" width="760" height="64" fill="#ffffff"/>
+<text x="136" y="420" fill="#5f5e5a" font-size="9" font-family="'Geist Mono', ui-monospace, monospace" letter-spacing="0.18em">L5</text>
+<text x="176" y="421" fill="#151515" font-size="15" font-weight="600" font-family="'Geist', system-ui, sans-serif">Plataforma</text>
+<text x="864" y="412" fill="#151515" font-size="10" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="end">FLAG_SECURE · sin copias · Keystore</text>
+<text x="864" y="430" fill="#6b6a65" font-size="10" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="end">queda: un equipo ya comprometido</text>
+<line x1="120" y1="384" x2="880" y2="384" stroke="rgba(21,21,21,0.12)" stroke-width="1"/>
+<rect x="120" y="128" width="760" height="320" fill="none" stroke="#5f5e5a" stroke-width="1"/>
+<rect x="120" y="192" width="760" height="64" fill="none" stroke="#167a47" stroke-width="1.2"/>
+<path d="M 500,448 V 472" fill="none" stroke="#5f5e5a" stroke-width="1.2" marker-end="url(#arrow)"/>
+<rect x="120" y="472" width="760" height="56" rx="6" fill="#f1f0ed"/>
+<rect x="120" y="472" width="760" height="56" rx="6" fill="rgba(22,122,71,0.05)" stroke="rgba(22,122,71,0.50)" stroke-width="1" stroke-dasharray="4,4"/>
+<rect x="128" y="480" width="92" height="12" rx="2" fill="transparent" stroke="rgba(22,122,71,0.40)" stroke-width="0.8"/>
+<text x="174" y="489" fill="#167a47" font-size="7" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle" letter-spacing="0.08em">RIESGO QUE QUEDA</text>
+<text x="500" y="504" fill="#151515" font-size="12" font-weight="600" font-family="'Geist', system-ui, sans-serif" text-anchor="middle">Un equipo comprometido (keylogger): ningún gestor lo evita</text>
+<text x="500" y="520" fill="#5f5e5a" font-size="9" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle">respuesta: sistema al día, antivirus, no instalar lo que no conoces</text>
+      </svg>
+    </div>
+  </div>
+</body>
+</html>

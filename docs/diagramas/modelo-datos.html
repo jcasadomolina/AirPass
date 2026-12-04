@@ -1,0 +1,148 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Qué guarda un fichero .kdbx · AirPass</title>
+  <link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Geist:wght@400;500;600&family=Geist+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    body { font-family: 'Geist', system-ui, sans-serif; background: #f1f0ed; color: #151515; min-height: 100vh; display: flex; align-items: center; justify-content: center; padding: 3rem 2rem; }
+    .frame { max-width: 1200px; width: 100%; }
+    .diagram-container { width: 100%; overflow-x: auto; }
+    .eyebrow { font-family: 'Geist Mono', ui-monospace, monospace; font-size: 0.66rem; font-weight: 500; letter-spacing: 0.18em; text-transform: uppercase; color: #5f5e5a; margin-bottom: 0.5rem; }
+    h1 { font-family: 'Instrument Serif', serif; font-size: clamp(1.5rem, 2.4vw + 0.75rem, 2rem); font-weight: 400; letter-spacing: -0.02em; line-height: 1.15; color: #151515; margin-bottom: 1.5rem; }
+    svg { width: 100%; min-width: 960px; display: block; }
+    @media print {
+      .diagram-container { overflow-x: visible; }
+      svg { min-width: 0; }
+    }
+  </style>
+</head>
+<body>
+  <div class="frame">
+    <p class="eyebrow">Modelo de datos · AirPass</p>
+    <h1>Qué guarda un fichero .kdbx</h1>
+    <div class="diagram-container">
+      <svg viewBox="0 0 960 600" xmlns="http://www.w3.org/2000/svg" role="img" aria-labelledby="modelo-datos-title modelo-datos-desc">
+        <title id="modelo-datos-title">Qué guarda un fichero .kdbx</title>
+        <desc id="modelo-datos-desc">Modelo de datos de una base KDBX: la base tiene un grupo raíz, los grupos contienen entradas y subgrupos, cada entrada guarda su historial y referencia adjuntos, y la base registra los objetos borrados.</desc>
+        <defs>
+          <marker id="arrow" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto"><polygon points="0 0, 8 3, 0 6" fill="#5f5e5a"/></marker>
+          <marker id="arrow-accent" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto"><polygon points="0 0, 8 3, 0 6" fill="#167a47"/></marker>
+          <marker id="arrow-link" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto"><polygon points="0 0, 8 3, 0 6" fill="#2e5aa8"/></marker>
+          
+        </defs>
+        <rect width="100%" height="100%" fill="#f1f0ed"/>
+<line x1="240" y1="160" x2="320" y2="160" stroke="#5f5e5a" stroke-width="1"/>
+<line x1="520" y1="160" x2="600" y2="160" stroke="#5f5e5a" stroke-width="1"/>
+<line x1="140" y1="248" x2="140" y2="400" stroke="#5f5e5a" stroke-width="1"/>
+<line x1="720" y1="308" x2="720" y2="400" stroke="#5f5e5a" stroke-width="1"/>
+<path d="M 600,288 H 568 Q 560,288 560,296 V 440 Q 560,448 552,448 H 520" fill="none" stroke="#5f5e5a" stroke-width="1"/>
+<rect x="246" y="148" width="12" height="12" rx="2" fill="#f1f0ed"/><text x="252" y="158" fill="#5f5e5a" font-size="10" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle" font-weight="600">1</text>
+<rect x="302" y="148" width="12" height="12" rx="2" fill="#f1f0ed"/><text x="308" y="158" fill="#5f5e5a" font-size="10" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle" font-weight="600">1</text>
+<rect x="262" y="137" width="36" height="14" rx="2" fill="#f1f0ed"/><text x="280" y="147" fill="#5f5e5a" font-size="8" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle" letter-spacing="0.12em">RAÍZ</text>
+<rect x="526" y="148" width="12" height="12" rx="2" fill="#f1f0ed"/><text x="532" y="158" fill="#5f5e5a" font-size="10" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle" font-weight="600">1</text>
+<rect x="582" y="148" width="12" height="12" rx="2" fill="#f1f0ed"/><text x="588" y="158" fill="#5f5e5a" font-size="10" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle" font-weight="600">N</text>
+<rect x="530" y="137" width="60" height="14" rx="2" fill="#f1f0ed"/><text x="560" y="147" fill="#5f5e5a" font-size="8" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle" letter-spacing="0.12em">CONTIENE</text>
+<rect x="134" y="256" width="12" height="12" rx="2" fill="#f1f0ed"/><text x="140" y="266" fill="#5f5e5a" font-size="10" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle" font-weight="600">1</text>
+<rect x="134" y="380" width="12" height="12" rx="2" fill="#f1f0ed"/><text x="140" y="390" fill="#5f5e5a" font-size="10" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle" font-weight="600">N</text>
+<rect x="148" y="317" width="44" height="14" rx="2" fill="#f1f0ed"/><text x="170" y="327" fill="#5f5e5a" font-size="8" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle" letter-spacing="0.12em">BORRA</text>
+<rect x="714" y="316" width="12" height="12" rx="2" fill="#f1f0ed"/><text x="720" y="326" fill="#5f5e5a" font-size="10" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle" font-weight="600">1</text>
+<rect x="714" y="380" width="12" height="12" rx="2" fill="#f1f0ed"/><text x="720" y="390" fill="#5f5e5a" font-size="10" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle" font-weight="600">N</text>
+<rect x="728" y="349" width="68" height="14" rx="2" fill="#f1f0ed"/><text x="762" y="359" fill="#5f5e5a" font-size="8" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle" letter-spacing="0.12em">HISTORIAL</text>
+<rect x="582" y="276" width="12" height="12" rx="2" fill="#f1f0ed"/><text x="588" y="286" fill="#5f5e5a" font-size="10" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle" font-weight="600">N</text>
+<rect x="526" y="436" width="12" height="12" rx="2" fill="#f1f0ed"/><text x="532" y="446" fill="#5f5e5a" font-size="10" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle" font-weight="600">N</text>
+<rect x="568" y="361" width="32" height="14" rx="2" fill="#f1f0ed"/><text x="584" y="371" fill="#5f5e5a" font-size="8" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle" letter-spacing="0.12em">REF</text>
+<rect x="40" y="96" width="200" height="152" rx="6" fill="rgba(22,122,71,0.04)" stroke="#167a47" stroke-width="1"/>
+<rect x="40" y="96" width="200" height="40" rx="6" fill="rgba(22,122,71,0.10)" stroke="none"/>
+<rect x="40" y="128" width="200" height="8" fill="rgba(22,122,71,0.10)"/>
+<line x1="40" y1="136" x2="240" y2="136" stroke="rgba(22,122,71,0.40)" stroke-width="1"/>
+<text x="56" y="112" fill="#167a47" font-size="8" font-family="'Geist Mono', ui-monospace, monospace" letter-spacing="0.14em">ENTIDAD · RAÍZ</text>
+<text x="56" y="128" fill="#151515" font-size="14" font-weight="600" font-family="'Geist', system-ui, sans-serif">Base de datos</text>
+<text x="56" y="156" fill="#151515" font-size="10" font-family="'Geist Mono', ui-monospace, monospace">nombre</text>
+<text x="224" y="156" fill="#5f5e5a" font-size="10" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="end">texto</text>
+<text x="56" y="176" fill="#151515" font-size="10" font-family="'Geist Mono', ui-monospace, monospace">→ papelera</text>
+<text x="224" y="176" fill="#5f5e5a" font-size="10" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="end">uuid</text>
+<text x="56" y="196" fill="#151515" font-size="10" font-family="'Geist Mono', ui-monospace, monospace">cifrado · kdf</text>
+<text x="224" y="196" fill="#5f5e5a" font-size="10" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="end">cabecera</text>
+<text x="56" y="216" fill="#151515" font-size="10" font-family="'Geist Mono', ui-monospace, monospace">protección</text>
+<text x="224" y="216" fill="#5f5e5a" font-size="10" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="end">Meta</text>
+<text x="56" y="236" fill="#151515" font-size="10" font-family="'Geist Mono', ui-monospace, monospace">clave compuesta</text>
+<text x="224" y="236" fill="#5f5e5a" font-size="10" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="end">memoria</text>
+<rect x="320" y="96" width="200" height="132" rx="6" fill="#ffffff" stroke="#151515" stroke-width="1"/>
+<rect x="320" y="96" width="200" height="40" rx="6" fill="rgba(21,21,21,0.04)" stroke="none"/>
+<rect x="320" y="128" width="200" height="8" fill="rgba(21,21,21,0.04)"/>
+<line x1="320" y1="136" x2="520" y2="136" stroke="rgba(21,21,21,0.22)" stroke-width="1"/>
+<text x="336" y="112" fill="#5f5e5a" font-size="8" font-family="'Geist Mono', ui-monospace, monospace" letter-spacing="0.14em">ENTIDAD</text>
+<text x="336" y="128" fill="#151515" font-size="14" font-weight="600" font-family="'Geist', system-ui, sans-serif">Grupo</text>
+<text x="336" y="156" fill="#151515" font-size="10" font-family="'Geist Mono', ui-monospace, monospace"># uuid</text>
+<text x="504" y="156" fill="#5f5e5a" font-size="10" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="end">uuid</text>
+<text x="336" y="176" fill="#151515" font-size="10" font-family="'Geist Mono', ui-monospace, monospace">nombre</text>
+<text x="504" y="176" fill="#5f5e5a" font-size="10" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="end">texto</text>
+<text x="336" y="196" fill="#151515" font-size="10" font-family="'Geist Mono', ui-monospace, monospace">color</text>
+<text x="504" y="196" fill="#5f5e5a" font-size="10" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="end">CustomData</text>
+<text x="336" y="216" fill="#151515" font-size="10" font-family="'Geist Mono', ui-monospace, monospace">→ padre</text>
+<text x="504" y="216" fill="#5f5e5a" font-size="10" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="end">grupo</text>
+<rect x="600" y="96" width="240" height="212" rx="6" fill="#ffffff" stroke="#151515" stroke-width="1"/>
+<rect x="600" y="96" width="240" height="40" rx="6" fill="rgba(21,21,21,0.04)" stroke="none"/>
+<rect x="600" y="128" width="240" height="8" fill="rgba(21,21,21,0.04)"/>
+<line x1="600" y1="136" x2="840" y2="136" stroke="rgba(21,21,21,0.22)" stroke-width="1"/>
+<text x="616" y="112" fill="#5f5e5a" font-size="8" font-family="'Geist Mono', ui-monospace, monospace" letter-spacing="0.14em">ENTIDAD</text>
+<text x="616" y="128" fill="#151515" font-size="14" font-weight="600" font-family="'Geist', system-ui, sans-serif">Entrada</text>
+<text x="616" y="156" fill="#151515" font-size="10" font-family="'Geist Mono', ui-monospace, monospace"># uuid</text>
+<text x="824" y="156" fill="#5f5e5a" font-size="10" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="end">uuid</text>
+<text x="616" y="176" fill="#151515" font-size="10" font-family="'Geist Mono', ui-monospace, monospace">título · usuario</text>
+<text x="824" y="176" fill="#5f5e5a" font-size="10" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="end">texto</text>
+<text x="616" y="196" fill="#151515" font-size="10" font-family="'Geist Mono', ui-monospace, monospace">contraseña</text>
+<text x="824" y="196" fill="#5f5e5a" font-size="10" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="end">protegida</text>
+<text x="616" y="216" fill="#151515" font-size="10" font-family="'Geist Mono', ui-monospace, monospace">url · notas</text>
+<text x="824" y="216" fill="#5f5e5a" font-size="10" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="end">texto</text>
+<text x="616" y="236" fill="#151515" font-size="10" font-family="'Geist Mono', ui-monospace, monospace">etiquetas</text>
+<text x="824" y="236" fill="#5f5e5a" font-size="10" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="end">lista</text>
+<text x="616" y="256" fill="#151515" font-size="10" font-family="'Geist Mono', ui-monospace, monospace">fechas</text>
+<text x="824" y="256" fill="#5f5e5a" font-size="10" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="end">Times</text>
+<text x="616" y="276" fill="#151515" font-size="10" font-family="'Geist Mono', ui-monospace, monospace">→ grupo</text>
+<text x="824" y="276" fill="#5f5e5a" font-size="10" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="end">uuid</text>
+<text x="616" y="296" fill="#151515" font-size="10" font-family="'Geist Mono', ui-monospace, monospace">→ adjuntos</text>
+<text x="824" y="296" fill="#5f5e5a" font-size="10" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="end">Ref</text>
+<rect x="40" y="400" width="200" height="92" rx="6" fill="#ffffff" stroke="#151515" stroke-width="1"/>
+<rect x="40" y="400" width="200" height="40" rx="6" fill="rgba(21,21,21,0.04)" stroke="none"/>
+<rect x="40" y="432" width="200" height="8" fill="rgba(21,21,21,0.04)"/>
+<line x1="40" y1="440" x2="240" y2="440" stroke="rgba(21,21,21,0.22)" stroke-width="1"/>
+<text x="56" y="416" fill="#5f5e5a" font-size="8" font-family="'Geist Mono', ui-monospace, monospace" letter-spacing="0.14em">ENTIDAD</text>
+<text x="56" y="432" fill="#151515" font-size="14" font-weight="600" font-family="'Geist', system-ui, sans-serif">Objeto borrado</text>
+<text x="56" y="460" fill="#151515" font-size="10" font-family="'Geist Mono', ui-monospace, monospace"># uuid</text>
+<text x="224" y="460" fill="#5f5e5a" font-size="10" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="end">uuid</text>
+<text x="56" y="480" fill="#151515" font-size="10" font-family="'Geist Mono', ui-monospace, monospace">borrado</text>
+<text x="224" y="480" fill="#5f5e5a" font-size="10" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="end">fecha</text>
+<rect x="320" y="400" width="200" height="112" rx="6" fill="#ffffff" stroke="#151515" stroke-width="1"/>
+<rect x="320" y="400" width="200" height="40" rx="6" fill="rgba(21,21,21,0.04)" stroke="none"/>
+<rect x="320" y="432" width="200" height="8" fill="rgba(21,21,21,0.04)"/>
+<line x1="320" y1="440" x2="520" y2="440" stroke="rgba(21,21,21,0.22)" stroke-width="1"/>
+<text x="336" y="416" fill="#5f5e5a" font-size="8" font-family="'Geist Mono', ui-monospace, monospace" letter-spacing="0.14em">ENTIDAD</text>
+<text x="336" y="432" fill="#151515" font-size="14" font-weight="600" font-family="'Geist', system-ui, sans-serif">Adjunto</text>
+<text x="336" y="460" fill="#151515" font-size="10" font-family="'Geist Mono', ui-monospace, monospace"># ref</text>
+<text x="504" y="460" fill="#5f5e5a" font-size="10" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="end">índice</text>
+<text x="336" y="480" fill="#151515" font-size="10" font-family="'Geist Mono', ui-monospace, monospace">datos</text>
+<text x="504" y="480" fill="#5f5e5a" font-size="10" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="end">bytes</text>
+<text x="336" y="500" fill="#151515" font-size="10" font-family="'Geist Mono', ui-monospace, monospace">protegido</text>
+<text x="504" y="500" fill="#5f5e5a" font-size="10" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="end">flag</text>
+<rect x="600" y="400" width="240" height="112" rx="6" fill="#ffffff" stroke="#151515" stroke-width="1"/>
+<rect x="600" y="400" width="240" height="40" rx="6" fill="rgba(21,21,21,0.04)" stroke="none"/>
+<rect x="600" y="432" width="240" height="8" fill="rgba(21,21,21,0.04)"/>
+<line x1="600" y1="440" x2="840" y2="440" stroke="rgba(21,21,21,0.22)" stroke-width="1"/>
+<text x="616" y="416" fill="#5f5e5a" font-size="8" font-family="'Geist Mono', ui-monospace, monospace" letter-spacing="0.14em">ENTIDAD</text>
+<text x="616" y="432" fill="#151515" font-size="14" font-weight="600" font-family="'Geist', system-ui, sans-serif">Versión anterior</text>
+<text x="616" y="460" fill="#151515" font-size="10" font-family="'Geist Mono', ui-monospace, monospace"># uuid</text>
+<text x="824" y="460" fill="#5f5e5a" font-size="10" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="end">de la entrada</text>
+<text x="616" y="480" fill="#151515" font-size="10" font-family="'Geist Mono', ui-monospace, monospace">campos</text>
+<text x="824" y="480" fill="#5f5e5a" font-size="10" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="end">copia</text>
+<text x="616" y="500" fill="#151515" font-size="10" font-family="'Geist Mono', ui-monospace, monospace">modificada</text>
+<text x="824" y="500" fill="#5f5e5a" font-size="10" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="end">fecha</text>
+<text x="40" y="572" fill="#5f5e5a" font-size="8" font-family="'Geist Mono', ui-monospace, monospace" letter-spacing="0.18em">NOTA</text><text x="88" y="572" fill="#5f5e5a" font-size="14" font-family="'Instrument Serif', serif" font-style="italic">No hay tablas: todo es un árbol XML cifrado. Los grupos se anidan (→ padre) y los adjuntos viajan en la cabecera interna.</text>
+      </svg>
+    </div>
+  </div>
+</body>
+</html>
